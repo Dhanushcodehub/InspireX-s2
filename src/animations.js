@@ -1,15 +1,55 @@
 import * as THREE from 'three';
+import {
+  INSPIREX_BAR,
+  INSPIREX_GLYPHS,
+  INSPIREX_EXTRUSION_LAYERS,
+} from './components/InspirexWordmark';
 
-// Track the earth renderer so we can destroy it on route change
+// Track the earth renderer and animation frames so we can destroy cleanly on route change
 let earthRenderer = null;
 let earthAnimFrame = null;
 let sparkAnimFrame = null;
-let loaderInjected = false;
+let heroStarAnimFrame = null;
+let aboutLogoAnimFrame = null;
+let regCtaAnimFrame = null;
+let speakersDeckAnimFrame = null;
+let footerParticlesAnimFrame = null;
+let animAbortController = null;
+
+let loaderHasPlayed = false;
 
 export function destroyEarth() {
+  if (animAbortController) {
+    animAbortController.abort();
+    animAbortController = null;
+  }
   if (earthAnimFrame) {
     cancelAnimationFrame(earthAnimFrame);
     earthAnimFrame = null;
+  }
+  if (heroStarAnimFrame) {
+    cancelAnimationFrame(heroStarAnimFrame);
+    heroStarAnimFrame = null;
+  }
+  if (aboutLogoAnimFrame) {
+    cancelAnimationFrame(aboutLogoAnimFrame);
+    aboutLogoAnimFrame = null;
+  }
+  if (regCtaAnimFrame) {
+    cancelAnimationFrame(regCtaAnimFrame);
+    regCtaAnimFrame = null;
+  }
+  if (speakersDeckAnimFrame) {
+    cancelAnimationFrame(speakersDeckAnimFrame);
+    speakersDeckAnimFrame = null;
+  }
+  if (footerParticlesAnimFrame) {
+    cancelAnimationFrame(footerParticlesAnimFrame);
+    footerParticlesAnimFrame = null;
+  }
+  if (sparkAnimFrame) {
+    cancelAnimationFrame(sparkAnimFrame);
+    sparkAnimFrame = null;
   }
   if (earthRenderer) {
     try { earthRenderer.dispose(); } catch(e) {}
@@ -25,11 +65,15 @@ export function destroyEarth() {
 }
 
 export function initAnimations() {
+  destroyEarth();
+  animAbortController = new AbortController();
+  var signal = animAbortController.signal;
+
 /* ============================================================
    INSPIRE X S2 — SHARED JAVASCRIPT
    Loader · Spark Canvas · Cursor · Nav · Reveal · Countdown ·
    FAQ · Card Tilt · Stats Count-up · Fill Bar · Back to Top ·
-   3D Earth · Timeline · Hero Wave Canvas
+   3D Glowing Earth · Scroll Sequence · Space Starfield
 ============================================================ */
 (function () {
   'use strict';
@@ -38,79 +82,125 @@ export function initAnimations() {
   var isHome = window.location.pathname === '/' || window.location.pathname === '/index.html';
 
   /* ====================================================
-     INJECT LOADER (only on home page, only once per session)
+     INJECT LOADER (runs on home page load; flies into hero INSPIRE X)
   ==================================================== */
-  if (isHome && !document.getElementById('loader')) {
-    var alreadySeen = sessionStorage.getItem('ixLoaderShown');
-    if (!alreadySeen) {
-      var loaderEl = document.createElement('div');
-      loaderEl.id = 'loader';
-      loaderEl.setAttribute('role', 'status');
-      loaderEl.setAttribute('aria-label', 'Loading InspireX Season 2');
-      loaderEl.innerHTML = `
-        <canvas id="loaderCanvas"></canvas>
-        <div class="loader-content">
-          <div class="loader-pre">Connect Club Presents</div>
-          <div class="loader-letters" id="loaderLetters"></div>
-          <div class="loader-sub" id="loaderSub">SEASON &nbsp;2</div>
-          <div class="loader-tagline" id="loaderTagline">Illuminating Minds — Building Bridges</div>
-        </div>
-        <div class="loader-curtain loader-curtain-l"></div>
-        <div class="loader-curtain loader-curtain-r"></div>
-      `;
-      document.body.insertBefore(loaderEl, document.body.firstChild);
-    }
+  if (isHome && !loaderHasPlayed && !document.getElementById('loader')) {
+    loaderHasPlayed = true;
+    var loaderEl = document.createElement('div');
+    loaderEl.id = 'loader';
+    loaderEl.setAttribute('role', 'status');
+    loaderEl.setAttribute('aria-label', 'Loading InspireX Season 2');
+    loaderEl.innerHTML = `
+      <canvas id="loaderCanvas"></canvas>
+      <div class="loader-content">
+        <div class="loader-pre">Connect Club Presents</div>
+        <div class="loader-letters" id="loaderLetters"></div>
+        <div class="loader-sub" id="loaderSub">SEASON &nbsp;2</div>
+        <div class="loader-tagline" id="loaderTagline">Illuminating Minds — Building Bridges</div>
+      </div>
+      <div class="loader-curtain loader-curtain-l"></div>
+      <div class="loader-curtain loader-curtain-r"></div>
+    `;
+    document.body.insertBefore(loaderEl, document.body.firstChild);
   }
 
   /* ====================================================
      LOADER
   ==================================================== */
   var loader = document.getElementById('loader');
-  if (loader) {
+  if (loader && !loader.dataset.ixInitialized) {
+    loader.dataset.ixInitialized = '1';
     document.body.style.overflow = 'hidden';
+    document.body.classList.add('ix-loading');
 
-    /* Build letters */
+    /* Build 3D Devanagari-inspired SVG wordmark glyphs inside #loaderLetters */
     var lettersEl = document.getElementById('loaderLetters');
     if (lettersEl && lettersEl.children.length === 0) {
-      var TITLE = 'INSPIRE X';
-      TITLE.split('').forEach(function (ch, i) {
-        if (ch === ' ') {
-          var sp = document.createElement('span');
-          sp.className = 'loader-space';
-          lettersEl.appendChild(sp);
-          return;
-        }
-        var s = document.createElement('span');
-        s.className = 'loader-letter';
-        s.textContent = ch;
-        s.style.animationDelay = (i * 90 + 240) + 'ms';
-        lettersEl.appendChild(s);
+      var SVG_NS = 'http://www.w3.org/2000/svg';
+      var wordSvg = document.createElementNS(SVG_NS, 'svg');
+      wordSvg.setAttribute('viewBox', '0 0 640 165');
+      wordSvg.setAttribute('class', 'loader-wordmark-svg');
+      wordSvg.setAttribute('aria-hidden', 'true');
+
+      function make3DGlyph(d, fillRule, delayMs) {
+        var grp = document.createElementNS(SVG_NS, 'g');
+        grp.setAttribute('class', 'loader-glyph');
+        grp.style.animationDelay = delayMs + 'ms';
+
+        INSPIREX_EXTRUSION_LAYERS.forEach(function (layer) {
+          var back = document.createElementNS(SVG_NS, 'path');
+          back.setAttribute('d', d);
+          if (fillRule) back.setAttribute('fill-rule', fillRule);
+          back.setAttribute('transform', 'translate(' + layer.dx + ', ' + layer.dy + ')');
+          back.setAttribute('fill', layer.color);
+          grp.appendChild(back);
+        });
+
+        var face = document.createElementNS(SVG_NS, 'path');
+        face.setAttribute('d', d);
+        if (fillRule) face.setAttribute('fill-rule', fillRule);
+        face.setAttribute('fill', '#f7f9ff');
+        grp.appendChild(face);
+        return grp;
+      }
+
+      wordSvg.appendChild(make3DGlyph(INSPIREX_BAR, null, 140));
+      INSPIREX_GLYPHS.forEach(function (glyph, idx) {
+        wordSvg.appendChild(make3DGlyph(glyph.d, glyph.fillRule, idx * 80 + 180));
       });
+      lettersEl.appendChild(wordSvg);
     }
 
     /* Phase 2 — subtitle */
     setTimeout(function () {
       var sub = document.getElementById('loaderSub');
       if (sub) sub.classList.add('visible');
-    }, 1100);
+    }, 950);
 
     /* Phase 3 — tagline */
     setTimeout(function () {
-      var tag  = document.getElementById('loaderTagline');
+      var tag = document.getElementById('loaderTagline');
       if (tag) tag.classList.add('visible');
-    }, 1500);
+    }, 1320);
 
-    /* Phase 4 — split curtain + hide */
+    /* Phase 4 — split curtains & morph INSPIRE X 1:1 onto hero INSPIRE X span */
     setTimeout(function () {
+      var lEl = document.getElementById('loaderLetters');
+      var targetSpan = document.querySelector('.hero h1 .line:nth-child(2) span');
+      if (lEl && targetSpan) {
+        var fromRect = lEl.getBoundingClientRect();
+        var toRect = targetSpan.getBoundingClientRect();
+        if (fromRect.width > 0 && fromRect.height > 0 && toRect.width > 0 && toRect.height > 0) {
+          var dx = (toRect.left + toRect.width / 2) - (fromRect.left + fromRect.width / 2);
+          var dy = (toRect.top + toRect.height / 2) - (fromRect.top + fromRect.height / 2);
+          var sx = toRect.width / fromRect.width;
+          var sy = toRect.height / fromRect.height;
+          lEl.style.transform =
+            'translate3d(' + dx.toFixed(2) + 'px, ' + dy.toFixed(2) + 'px, 0) scale(' + sx.toFixed(4) + ', ' + sy.toFixed(4) + ')';
+        }
+      }
+
       loader.classList.add('splitting');
+
+      // Reveal "Ignite Your" line rising from below as curtains split
+      var line1 = document.querySelector('.hero h1 .line:nth-child(1) span');
+      setTimeout(function () {
+        if (line1) line1.classList.add('hero-show');
+      }, 220);
+
+      // Exact handoff when #loaderLetters lands on top of hero "Inspire X"
+      setTimeout(function () {
+        document.body.classList.remove('ix-loading');
+        if (lEl) lEl.style.opacity = '0';
+      }, 880);
+
       setTimeout(function () {
         loader.style.display = 'none';
         document.body.style.overflow = '';
-        sessionStorage.setItem('ixLoaderShown', '1');
         if (typeof window.revealHeroText === 'function') window.revealHeroText();
-      }, 920);
-    }, 2900);
-  } else if (isHome) {
+      }, 1080);
+    }, 2450);
+  } else if (isHome && !loader) {
     // Loader already dismissed — just reveal hero text
     setTimeout(function () {
       if (typeof window.revealHeroText === 'function') window.revealHeroText();
@@ -124,7 +214,6 @@ export function initAnimations() {
     var seq = [
       { sel: '.hero-eyebrow-row',                 delay: 0   },
       { sel: '.hero h1 .line:nth-child(1) span',  delay: 120 },
-      { sel: '.hero h1 .line:nth-child(2) span',  delay: 300 },
       { sel: '.hero-season',                       delay: 500 },
       { sel: '.hero-tagline',                      delay: 660 },
       { sel: '.info-pills',                        delay: 820 },
@@ -142,7 +231,8 @@ export function initAnimations() {
      LOADER CANVAS — converging particles
   ==================================================== */
   var lc = document.getElementById('loaderCanvas');
-  if (lc && loader && loader.style.display !== 'none' && !reduceMotion) {
+  if (lc && !lc.dataset.ixStarted && loader && loader.style.display !== 'none' && !reduceMotion) {
+    lc.dataset.ixStarted = '1';
     var lCtx = lc.getContext('2d');
     var lW, lH;
     (function lResize() {
@@ -275,12 +365,20 @@ export function initAnimations() {
   /* ====================================================
      NAV GLASS SCROLL STATE
   ==================================================== */
+  var siteHeader = document.getElementById('siteHeader');
   var navGlass = document.querySelector('.nav-glass');
   if (navGlass) {
     function updateNav() {
-      navGlass.classList.toggle('scrolled', window.scrollY > 30);
+      var isScrolled = window.scrollY > 30;
+      navGlass.classList.toggle('scrolled', isScrolled);
+      if (siteHeader) {
+        siteHeader.classList.toggle('is-scrolled', isScrolled);
+        if (!document.getElementById('heroScrollCtaWrap')) {
+          siteHeader.classList.toggle('has-docked-cta', isScrolled);
+        }
+      }
     }
-    window.addEventListener('scroll', updateNav, { passive: true });
+    window.addEventListener('scroll', updateNav, { passive: true, signal: signal });
     updateNav();
   }
 
@@ -295,11 +393,11 @@ export function initAnimations() {
       sections.forEach(function (sec) {
         if (pos >= sec.offsetTop && pos < sec.offsetTop + sec.offsetHeight) {
           navLinks.forEach(function (a) { a.classList.remove('active'); });
-          var m = document.querySelector('.nav-links a[href="#' + sec.id + '"]');
+          var m = document.querySelector('.nav-links a[href$="#' + sec.id + '"]');
           if (m) m.classList.add('active');
         }
       });
-    }, { passive: true });
+    }, { passive: true, signal: signal });
   }
 
   /* ====================================================
@@ -508,50 +606,125 @@ export function initAnimations() {
   }
 
   /* ====================================================
-     3D EARTH & SATELLITES (Three.js)
+     3D GLOWING EARTH & SCROLL FRAME-BY-FRAME ANIMATION
   ==================================================== */
+  var scrollState = { targetP: 0, currentP: 0 };
+
+  function clamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
+  function easeInOutCubic(t) {
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  }
+
+  function createFallbackEarthTexture() {
+    var c = document.createElement('canvas');
+    c.width = 1024;
+    c.height = 512;
+    var g = c.getContext('2d');
+
+    var oceanGrad = g.createLinearGradient(0, 0, 0, c.height);
+    oceanGrad.addColorStop(0, '#09224a');
+    oceanGrad.addColorStop(0.5, '#071a3d');
+    oceanGrad.addColorStop(1, '#0b2956');
+    g.fillStyle = oceanGrad;
+    g.fillRect(0, 0, c.width, c.height);
+
+    // Subtle landmass silhouettes & atmospheric swirls
+    var blobs = [
+      [180, 140, 120, 70], [260, 200, 75, 95], [300, 320, 65, 110],
+      [520, 165, 110, 65], [560, 260, 85, 115], [700, 150, 175, 95],
+      [780, 250, 95, 75], [840, 360, 75, 55]
+    ];
+    blobs.forEach(function (b, idx) {
+      var rg = g.createRadialGradient(b[0], b[1], 10, b[0], b[1], Math.max(b[2], b[3]));
+      rg.addColorStop(0, idx % 2 === 0 ? 'rgba(32, 115, 175, 0.85)' : 'rgba(26, 98, 155, 0.8)');
+      rg.addColorStop(0.65, 'rgba(16, 65, 120, 0.5)');
+      rg.addColorStop(1, 'rgba(8, 28, 66, 0)');
+      g.fillStyle = rg;
+      g.beginPath();
+      g.ellipse(b[0], b[1], b[2], b[3], 0.25, 0, Math.PI * 2);
+      g.fill();
+    });
+
+    // Subtle cloud bands
+    g.fillStyle = 'rgba(180, 232, 255, 0.14)';
+    for (var i = 0; i < 42; i++) {
+      var cx = (i * 197) % c.width;
+      var cy = 40 + ((i * 89) % (c.height - 80));
+      g.beginPath();
+      g.ellipse(cx, cy, 38 + (i % 5) * 18, 7 + (i % 3) * 4, 0.1, 0, Math.PI * 2);
+      g.fill();
+    }
+
+    var tex = new THREE.CanvasTexture(c);
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  var heroSection = document.querySelector('.hero');
+  var globeAnchor = document.getElementById('heroGlobeAnchor');
+  var heroContentWrap = document.getElementById('heroContentWrap');
+  var heroScrollCtaWrap = document.getElementById('heroScrollCtaWrap');
+  var rimFlareEl = document.getElementById('earthRimFlare');
   var earthContainer = document.getElementById('earth-canvas-container');
+
+  function updateHeroScrollTarget() {
+    if (!heroSection) return;
+    var rect = heroSection.getBoundingClientRect();
+    var maxScroll = Math.max(1, heroSection.offsetHeight - window.innerHeight);
+    scrollState.targetP = clamp01(-rect.top / maxScroll);
+  }
+
+  if (heroSection) {
+    updateHeroScrollTarget();
+    window.addEventListener('scroll', updateHeroScrollTarget, { passive: true, signal: signal });
+    window.addEventListener('resize', updateHeroScrollTarget, { passive: true, signal: signal });
+  }
+
   if (earthContainer && typeof THREE !== 'undefined') {
-    var w = earthContainer.clientWidth || 800;
+    var w = earthContainer.clientWidth || 720;
     var h = earthContainer.clientHeight || w;
 
     var scene3D = new THREE.Scene();
-    var camera3D = new THREE.PerspectiveCamera(45, w / h, 0.1, 1000);
-    camera3D.position.z = 250;
-    camera3D.position.x = 0;
+    var camera3D = new THREE.PerspectiveCamera(40, w / Math.max(h, 1), 0.1, 1000);
+    camera3D.position.set(0, 0, 300);
 
-    earthRenderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+    earthRenderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' });
     earthRenderer.setSize(w, h);
-    earthRenderer.setPixelRatio(window.devicePixelRatio);
+    earthRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    earthRenderer.setClearColor(0x000000, 0);
     earthContainer.appendChild(earthRenderer.domElement);
 
-    // Lighting
-    var ambientLight = new THREE.AmbientLight(0x111122, 0.4);
+    // Lighting — moody space contrast + luminous edge rim light
+    var ambientLight = new THREE.AmbientLight(0x182848, 0.72);
     scene3D.add(ambientLight);
 
-    var dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
-    dirLight.position.set(-100, 80, 50);
-    scene3D.add(dirLight);
+    var sunLight = new THREE.DirectionalLight(0xdff4ff, 1.18);
+    sunLight.position.set(-85, 115, 90);
+    scene3D.add(sunLight);
 
-    var blueLight = new THREE.PointLight(0x0055FF, 1.5, 300);
-    blueLight.position.set(-80, 0, 50);
-    scene3D.add(blueLight);
+    var blueFill = new THREE.PointLight(0x0066ff, 1.25, 420);
+    blueFill.position.set(95, -20, 110);
+    scene3D.add(blueFill);
 
-    var rimLight = new THREE.DirectionalLight(0x00ccff, 2.0);
-    rimLight.position.set(100, 20, -50);
+    var rimLight = new THREE.DirectionalLight(0x00e5ff, 2.4);
+    rimLight.position.set(0, 130, -40);
     scene3D.add(rimLight);
 
-    // Earth Sphere
-    var earthGeometry = new THREE.SphereGeometry(80, 64, 64);
-    var textureLoader = new THREE.TextureLoader();
+    // Sphere radius 79.1 matches var(--earth-size) inside 138% canvas at fov=40, z=300
+    var EARTH_RADIUS = 79.1;
+    var earthGeometry = new THREE.SphereGeometry(EARTH_RADIUS, 64, 64);
+    var fallbackTex = createFallbackEarthTexture();
     var earthMat = new THREE.MeshPhongMaterial({
-      color: 0xffffff,
-      specular: 0x222222,
-      shininess: 15,
-      transparent: true,
-      opacity: 0.98
+      map: fallbackTex,
+      color: 0xd8ecff,
+      emissive: 0x030e22,
+      emissiveIntensity: 0.45,
+      specular: 0x2563eb,
+      shininess: 14
     });
 
+    var textureLoader = new THREE.TextureLoader();
+    textureLoader.setCrossOrigin('anonymous');
     textureLoader.load('https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg', function(tex) {
       earthMat.map = tex;
       earthMat.needsUpdate = true;
@@ -559,44 +732,204 @@ export function initAnimations() {
 
     var earthMesh = new THREE.Mesh(earthGeometry, earthMat);
     earthMesh.rotation.z = 23.5 * Math.PI / 180;
-    earthMesh.rotation.y = Math.PI * 0.8;
+    earthMesh.rotation.y = Math.PI * 0.85;
     scene3D.add(earthMesh);
 
-    var targetRotationX = 0.8 * Math.PI;
+    // Inner Fresnel atmosphere rim glow (hugs sphere's circular edges)
+    var innerGlowGeo = new THREE.SphereGeometry(EARTH_RADIUS * 1.016, 64, 64);
+    var innerGlowMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uColor: { value: new THREE.Color(0x0066ff) },
+        uAccent: { value: new THREE.Color(0x80f0ff) },
+        uIntensity: { value: 1.25 }
+      },
+      vertexShader: [
+        'varying vec3 vNormal;',
+        'varying vec3 vViewPos;',
+        'void main() {',
+        '  vec4 mvPos = modelViewMatrix * vec4(position, 1.0);',
+        '  vNormal = normalize(normalMatrix * normal);',
+        '  vViewPos = -mvPos.xyz;',
+        '  gl_Position = projectionMatrix * mvPos;',
+        '}'
+      ].join('\n'),
+      fragmentShader: [
+        'varying vec3 vNormal;',
+        'varying vec3 vViewPos;',
+        'uniform vec3 uColor;',
+        'uniform vec3 uAccent;',
+        'uniform float uIntensity;',
+        'void main() {',
+        '  vec3 n = normalize(vNormal);',
+        '  vec3 v = normalize(vViewPos);',
+        '  float rim = 1.0 - max(0.0, dot(n, v));',
+        '  float glow = pow(rim, 3.0) * uIntensity;',
+        '  vec3 col = mix(uColor, uAccent, pow(rim, 1.5));',
+        '  gl_FragColor = vec4(col * glow, clamp(glow, 0.0, 0.95));',
+        '}'
+      ].join('\n'),
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    scene3D.add(new THREE.Mesh(innerGlowGeo, innerGlowMat));
+
+    // Outer volumetric atmosphere corona (BackSide — fades cleanly to zero at outer edge)
+    var outerGlowGeo = new THREE.SphereGeometry(EARTH_RADIUS * 1.18, 64, 64);
+    var outerGlowMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uColor: { value: new THREE.Color(0x00b8ff) },
+        uIntensity: { value: 1.55 }
+      },
+      vertexShader: [
+        'varying vec3 vNormal;',
+        'varying vec3 vViewPos;',
+        'void main() {',
+        '  vec4 mvPos = modelViewMatrix * vec4(position, 1.0);',
+        '  vNormal = normalize(normalMatrix * normal);',
+        '  vViewPos = -mvPos.xyz;',
+        '  gl_Position = projectionMatrix * mvPos;',
+        '}'
+      ].join('\n'),
+      fragmentShader: [
+        'varying vec3 vNormal;',
+        'varying vec3 vViewPos;',
+        'uniform vec3 uColor;',
+        'uniform float uIntensity;',
+        'void main() {',
+        '  vec3 n = normalize(vNormal);',
+        '  vec3 v = normalize(vViewPos);',
+        '  float rim = clamp(-dot(n, v), 0.0, 1.0);',
+        '  float glow = pow(rim, 2.8) * uIntensity;',
+        '  gl_FragColor = vec4(uColor * glow, clamp(glow * 0.9, 0.0, 0.85));',
+        '}'
+      ].join('\n'),
+      side: THREE.BackSide,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    scene3D.add(new THREE.Mesh(outerGlowGeo, outerGlowMat));
+
+    var baseRotY = Math.PI * 0.85;
     var mouseX = 0, mouseY = 0;
-    var windowHalfX = window.innerWidth / 2;
-    var windowHalfY = window.innerHeight / 2;
     var seasonTextTop = document.getElementById('season-text-top');
     var seasonTextBottom = document.getElementById('season-text-bottom');
 
     document.addEventListener('mousemove', function(event) {
       if (!reduceMotion) {
-        mouseX = (event.clientX - windowHalfX) * 0.0005;
-        mouseY = (event.clientY - windowHalfY) * 0.0005;
+        mouseX = (event.clientX / window.innerWidth - 0.5) * 0.25;
+        mouseY = (event.clientY / window.innerHeight - 0.5) * 0.18;
       }
-    }, false);
+    }, { passive: true, signal: signal });
 
     window.addEventListener('resize', function() {
       if (!earthContainer || !earthRenderer) return;
-      var w = earthContainer.clientWidth;
-      var h = earthContainer.clientHeight || w;
-      earthRenderer.setSize(w, h);
-      camera3D.aspect = w / Math.max(h, 1);
+      var nw = earthContainer.clientWidth || 720;
+      var nh = earthContainer.clientHeight || nw;
+      earthRenderer.setSize(nw, nh);
+      camera3D.aspect = nw / Math.max(nh, 1);
       camera3D.updateProjectionMatrix();
-    });
+    }, { passive: true, signal: signal });
 
     function animateEarth() {
+      if (signal.aborted) return;
       earthAnimFrame = requestAnimationFrame(animateEarth);
 
-      if (!reduceMotion) {
-        targetRotationX += 0.001;
-        earthMesh.rotation.y += (targetRotationX + mouseX - earthMesh.rotation.y) * 0.05;
-        earthMesh.rotation.x += (mouseX * 0.5 - earthMesh.rotation.x) * 0.05;
+      // Frame-by-frame smooth scroll damping
+      if (reduceMotion) {
+        scrollState.currentP = scrollState.targetP;
+      } else {
+        scrollState.currentP += (scrollState.targetP - scrollState.currentP) * 0.16;
+      }
 
-        var textRotY = -15 - (mouseX * 200);
-        var textRotX = 10 + (mouseY * 200);
-        if (seasonTextTop)    seasonTextTop.style.transform    = 'perspective(1200px) rotateY(' + textRotY + 'deg) rotateX(' + textRotX + 'deg)';
-        if (seasonTextBottom) seasonTextBottom.style.transform = 'perspective(1200px) rotateY(' + textRotY + 'deg) rotateX(' + textRotX + 'deg)';
+      var p = scrollState.currentP;
+      // Rise finishes cleanly at 74% scroll and holds the centered full sphere through 100%
+      var rise = easeInOutCubic(clamp01(p / 0.74));
+      var isSmall = window.innerWidth <= 640;
+      var startY = isSmall ? 46 : 50;
+      var endY = isSmall ? 4 : 4;
+      var curY = startY + (endY - startY) * rise;
+      var startScale = isSmall ? 1.14 : 1.18;
+      var endScale = 0.98;
+      var curScale = startScale + (endScale - startScale) * rise;
+
+      if (globeAnchor) {
+        globeAnchor.style.transform =
+          'translate3d(-50%, calc(-50% + ' + curY.toFixed(3) + 'vh), 0) scale(' + curScale.toFixed(4) + ')';
+      }
+
+      // Sweep the glowing rim flare clockwise around the circular edge as you scroll
+      var flareDeg = rise * 115;
+      if (rimFlareEl) {
+        rimFlareEl.style.transform = 'rotate(' + flareDeg.toFixed(2) + 'deg)';
+      }
+
+      // Keep "Ignite Your / InspireX" present throughout the globe rise until the hero scrolls away
+      if (heroContentWrap) {
+        var titleShiftVh = rise * (isSmall ? 13 : 17);
+        heroContentWrap.style.opacity = '1';
+        heroContentWrap.style.transform = 'translate3d(0, ' + titleShiftVh.toFixed(3) + 'vh, 0)';
+      }
+
+      // Show Register Now in hero while scrolling, then dock into Line 2 beneath navbar once scrolled up to it
+      if (heroScrollCtaWrap) {
+        var ctaReveal = easeInOutCubic(clamp01((p - 0.04) / 0.36));
+        var ctaY = (1 - ctaReveal) * 36;
+        var ctaScale = 0.92 + ctaReveal * 0.08;
+        heroScrollCtaWrap.style.transform =
+          'translate3d(0, ' + ctaY.toFixed(2) + 'px, 0) scale(' + ctaScale.toFixed(4) + ')';
+
+        var shouldDock = false;
+        if (heroSection && navGlass && p >= 0.95) {
+          var navBottom = navGlass.getBoundingClientRect().bottom;
+          var btnTop = heroScrollCtaWrap.getBoundingClientRect().top;
+          if (btnTop <= navBottom + 14) {
+            shouldDock = true;
+          }
+        }
+
+        if (siteHeader) {
+          siteHeader.classList.toggle('has-docked-cta', shouldDock);
+        }
+
+        if (shouldDock) {
+          heroScrollCtaWrap.style.opacity = '0';
+          heroScrollCtaWrap.style.pointerEvents = 'none';
+        } else {
+          heroScrollCtaWrap.style.opacity = ctaReveal.toFixed(3);
+          heroScrollCtaWrap.style.pointerEvents = ctaReveal > 0.15 ? 'auto' : 'none';
+        }
+      }
+
+      // Rotate 3D Earth with ambient spin + scroll-scrubbed rotation
+      if (!reduceMotion) {
+        baseRotY += 0.0024;
+      }
+      var scrollRotY = rise * Math.PI * 0.9;
+      earthMesh.rotation.y += ((baseRotY + scrollRotY + mouseX) - earthMesh.rotation.y) * 0.08;
+      earthMesh.rotation.x += ((mouseY * 0.55 + rise * 0.12) - earthMesh.rotation.x) * 0.08;
+
+      // Sync directional rim light angle with the traveling horizon flare
+      var flareRad = (flareDeg - 90) * Math.PI / 180;
+      rimLight.position.set(Math.cos(flareRad) * 140, -Math.sin(flareRad) * 140, -35);
+
+      // Subtle intensity boost as full sphere centers
+      innerGlowMat.uniforms.uIntensity.value = 1.15 + rise * 0.25;
+      outerGlowMat.uniforms.uIntensity.value = 1.4 + rise * 0.3;
+
+      if (seasonTextTop || seasonTextBottom) {
+        var textRotY = -(mouseX * 55);
+        var textRotX = 4 + (mouseY * 55);
+        var wmOpacity = (0.035 + rise * 0.025).toFixed(3);
+        if (seasonTextTop) {
+          seasonTextTop.style.opacity = wmOpacity;
+          seasonTextTop.style.transform = 'translateX(-50%) perspective(1200px) rotateY(' + textRotY.toFixed(2) + 'deg) rotateX(' + textRotX.toFixed(2) + 'deg)';
+        }
+        if (seasonTextBottom) {
+          seasonTextBottom.style.opacity = wmOpacity;
+          seasonTextBottom.style.transform = 'translateX(-50%) perspective(1200px) rotateY(' + textRotY.toFixed(2) + 'deg) rotateX(' + textRotX.toFixed(2) + 'deg)';
+        }
       }
 
       if (earthRenderer) earthRenderer.render(scene3D, camera3D);
@@ -605,140 +938,850 @@ export function initAnimations() {
   }
 
   /* ====================================================
-     HERO 3D WAVE BACKGROUND — Three.js
+     HERO ANIMATED SPACE & TWINKLING STARS CANVAS
   ==================================================== */
   (function () {
-    if (typeof THREE === 'undefined') return;
-    if (reduceMotion) return;
-
     var heroCanvas = document.getElementById('heroCanvas');
     if (!heroCanvas) return;
+    var sCtx = heroCanvas.getContext('2d');
+    if (!sCtx) return;
 
-    var isMobile   = window.innerWidth < 768;
-    var GRID       = isMobile ? 38 : 58;
-    var SPACING    = isMobile ? 2.0 : 1.38;
-    var COUNT      = GRID * GRID;
-    var VW         = window.innerWidth;
-    var VH         = window.innerHeight;
+    var SW = 0, SH = 0, dpr = 1;
+    var stars = [];
+    var shootingStars = [];
+    var mNX = 0, mNY = 0, smX = 0, smY = 0;
 
-    var scene    = new THREE.Scene();
-    var camera   = new THREE.PerspectiveCamera(52, VW / VH, 0.1, 1000);
-    camera.position.set(0, 48, 100);
-    camera.lookAt(-15, -5, 0);
-
-    var renderer = new THREE.WebGLRenderer({
-      canvas: heroCanvas,
-      alpha: true,
-      antialias: !isMobile,
-      powerPreference: 'high-performance'
-    });
-    renderer.setSize(VW, VH);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setClearColor(0x000000, 0);
-
-    var geo    = new THREE.BufferGeometry();
-    var posArr = new Float32Array(COUNT * 3);
-    var colArr = new Float32Array(COUNT * 3);
-    var bX     = new Float32Array(COUNT);
-    var bZ     = new Float32Array(COUNT);
-
-    for (var i = 0; i < GRID; i++) {
-      for (var j = 0; j < GRID; j++) {
-        var idx = i * GRID + j;
-        var x   = (j - GRID / 2) * SPACING;
-        var z   = (i - GRID / 2) * SPACING;
-        bX[idx] = x; bZ[idx] = z;
-        posArr[idx * 3]     = x;
-        posArr[idx * 3 + 1] = 0;
-        posArr[idx * 3 + 2] = z;
-        colArr[idx * 3]     = 1.0;
-        colArr[idx * 3 + 1] = 0.36;
-        colArr[idx * 3 + 2] = 0.16;
+    function buildStars() {
+      var isMobile = window.innerWidth < 768;
+      var count = isMobile ? 170 : 320;
+      stars = [];
+      var palette = [
+        '255,255,255',
+        '210,242,255',
+        '155,205,255',
+        '255,232,205'
+      ];
+      for (var i = 0; i < count; i++) {
+        var layer = Math.random();
+        var radius = layer < 0.65 ? (0.45 + Math.random() * 0.75)
+                   : layer < 0.92 ? (0.95 + Math.random() * 0.75)
+                   : (1.55 + Math.random() * 0.95);
+        stars.push({
+          x: Math.random() * SW,
+          y: Math.random() * SH,
+          r: radius,
+          depth: 0.25 + layer * 0.95,
+          baseAlpha: 0.28 + Math.random() * 0.68,
+          twinkleSpeed: 0.6 + Math.random() * 2.2,
+          twinklePhase: Math.random() * Math.PI * 2,
+          vx: (Math.random() - 0.5) * 0.08,
+          vy: -0.04 - Math.random() * 0.10,
+          col: palette[Math.floor(Math.random() * palette.length)],
+          sparkle: layer > 0.92
+        });
       }
     }
 
-    geo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
-    geo.setAttribute('color',    new THREE.BufferAttribute(colArr, 3));
+    function resizeStarfield() {
+      var parent = heroCanvas.parentElement;
+      SW = (parent && parent.clientWidth) || window.innerWidth;
+      SH = (parent && parent.clientHeight) || window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      heroCanvas.width = Math.floor(SW * dpr);
+      heroCanvas.height = Math.floor(SH * dpr);
+      sCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      buildStars();
+    }
 
-    var mat = new THREE.PointsMaterial({
-      size: isMobile ? 0.30 : 0.28,
-      vertexColors: true,
-      transparent: true,
-      opacity: 1.0,
-      sizeAttenuation: true
-    });
-
-    scene.add(new THREE.Points(geo, mat));
-
-    var mX = 0, mY = 0;
-    var camX = 0, camY = 48, camZ = 100;
-    var tCX  = 0, tCY  = 22, tCZ  = 58;
-    var introT = 0;
-
+    resizeStarfield();
+    window.addEventListener('resize', resizeStarfield, { passive: true, signal: signal });
     window.addEventListener('mousemove', function (e) {
-      mX = (e.clientX / window.innerWidth  - 0.5) * 2;
-      mY = (e.clientY / window.innerHeight - 0.5) * 2;
-    });
-    window.addEventListener('resize', function () {
-      VW = window.innerWidth; VH = window.innerHeight;
-      camera.aspect = VW / VH;
-      camera.updateProjectionMatrix();
-      renderer.setSize(VW, VH);
-    });
+      mNX = (e.clientX / window.innerWidth - 0.5) * 2;
+      mNY = (e.clientY / window.innerHeight - 0.5) * 2;
+    }, { passive: true, signal: signal });
 
-    var t = 0;
-    function loop() {
-      requestAnimationFrame(loop);
-      t += 0.011;
+    var startTime = performance.now();
+    var nextMeteorAt = startTime + 2200;
 
-      if (introT < 1) {
-        introT = Math.min(1, introT + 0.006);
-        var ease = 1 - Math.pow(1 - introT, 3);
-        camX += (0 - camX) * 0.05;
-        camY += ((48 - ease * 26) - camY) * 0.05;
-        camZ += ((100 - ease * 42) - camZ) * 0.05;
-      } else {
-        tCX = mX * 11; tCY = -mY * 6 + 18; tCZ = 52;
-        camX += (tCX - camX) * 0.042;
-        camY += (tCY - camY) * 0.042;
-        camZ += (tCZ - camZ) * 0.042;
+    function spawnMeteor(now) {
+      shootingStars.push({
+        x: SW * (0.15 + Math.random() * 0.7),
+        y: SH * (0.06 + Math.random() * 0.35),
+        vx: (Math.random() > 0.5 ? 1 : -1) * (5.5 + Math.random() * 3.5),
+        vy: 2.2 + Math.random() * 2.2,
+        len: 55 + Math.random() * 55,
+        life: 1.0
+      });
+      nextMeteorAt = now + 3600 + Math.random() * 4800;
+    }
+
+    function renderStarfield(now) {
+      if (signal.aborted) return;
+      heroStarAnimFrame = requestAnimationFrame(renderStarfield);
+
+      var elapsed = (now - startTime) * 0.001;
+      sCtx.clearRect(0, 0, SW, SH);
+
+      smX += (mNX - smX) * 0.04;
+      smY += (mNY - smY) * 0.04;
+      var scrollShift = scrollState.currentP * 95;
+
+      for (var i = 0; i < stars.length; i++) {
+        var st = stars[i];
+        if (!reduceMotion) {
+          st.x += st.vx;
+          st.y += st.vy;
+          if (st.x < -4) st.x = SW + 4;
+          if (st.x > SW + 4) st.x = -4;
+          if (st.y < -4) st.y = SH + 4;
+          if (st.y > SH + 4) st.y = -4;
+        }
+
+        var px = (st.x - smX * 14 * st.depth + SW) % SW;
+        var py = ((st.y - smY * 10 * st.depth - scrollShift * st.depth) % SH + SH) % SH;
+
+        var twinkle = reduceMotion ? 0.85 : (0.42 + 0.58 * Math.sin(elapsed * st.twinkleSpeed + st.twinklePhase));
+        var alpha = st.baseAlpha * twinkle;
+
+        if (st.sparkle) {
+          var glowGrad = sCtx.createRadialGradient(px, py, 0, px, py, st.r * 4.2);
+          glowGrad.addColorStop(0, 'rgba(' + st.col + ',' + (alpha * 0.85) + ')');
+          glowGrad.addColorStop(0.45, 'rgba(' + st.col + ',' + (alpha * 0.25) + ')');
+          glowGrad.addColorStop(1, 'rgba(' + st.col + ',0)');
+          sCtx.fillStyle = glowGrad;
+          sCtx.beginPath();
+          sCtx.arc(px, py, st.r * 4.2, 0, Math.PI * 2);
+          sCtx.fill();
+        }
+
+        sCtx.fillStyle = 'rgba(' + st.col + ',' + alpha.toFixed(3) + ')';
+        sCtx.beginPath();
+        sCtx.arc(px, py, st.r, 0, Math.PI * 2);
+        sCtx.fill();
       }
-      camera.position.set(camX, camY, camZ);
-      camera.lookAt(-15, -5, 0);
 
-      var pos = geo.attributes.position.array;
-      var col = geo.attributes.color.array;
-
-      for (var k = 0; k < COUNT; k++) {
-        var px = bX[k], pz = bZ[k];
-        var dist = Math.sqrt(px * px + pz * pz);
-
-        var wave =
-          Math.sin(px * 0.26 + t) * Math.cos(pz * 0.21 + t * 0.72) * 3.8 +
-          Math.sin(dist * 0.17 - t * 1.08) * 2.4 +
-          Math.cos(px * 0.11 - pz * 0.14 + t * 0.48) * 1.3;
-
-        pos[k * 3 + 1] = wave;
-
-        var norm = Math.max(0, Math.min(1, (wave + 7.5) / 15.0));
-
-        if (norm > 0.58) {
-          var a = (norm - 0.58) / 0.42;
-          col[k*3] = 0.0; col[k*3+1] = 0.1 + a * 0.23; col[k*3+2] = 0.5 + a * 0.5;
-        } else if (norm < 0.38) {
-          var b = 1 - norm / 0.38;
-          col[k*3] = 0.0; col[k*3+1] = 0.5 + b * 0.4; col[k*3+2] = 0.8 + b * 0.2;
-        } else {
-          col[k*3] = 0.0; col[k*3+1] = 0.05; col[k*3+2] = 0.15;
+      // Occasional subtle shooting star in deep space
+      if (!reduceMotion) {
+        if (now > nextMeteorAt) spawnMeteor(now);
+        for (var m = shootingStars.length - 1; m >= 0; m--) {
+          var ms = shootingStars[m];
+          ms.x += ms.vx;
+          ms.y += ms.vy;
+          ms.life -= 0.022;
+          if (ms.life <= 0) {
+            shootingStars.splice(m, 1);
+            continue;
+          }
+          var tx = ms.x - ms.vx * (ms.len / 8);
+          var ty = ms.y - ms.vy * (ms.len / 8);
+          var grad = sCtx.createLinearGradient(ms.x, ms.y, tx, ty);
+          grad.addColorStop(0, 'rgba(220, 245, 255, ' + (ms.life * 0.85) + ')');
+          grad.addColorStop(1, 'rgba(0, 229, 255, 0)');
+          sCtx.strokeStyle = grad;
+          sCtx.lineWidth = 1.4;
+          sCtx.beginPath();
+          sCtx.moveTo(ms.x, ms.y);
+          sCtx.lineTo(tx, ty);
+          sCtx.stroke();
         }
       }
-      geo.attributes.position.needsUpdate = true;
-      geo.attributes.color.needsUpdate    = true;
-      renderer.render(scene, camera);
     }
-    loop();
 
-    setTimeout(function () { heroCanvas.classList.add('visible'); }, 80);
+    heroStarAnimFrame = requestAnimationFrame(renderStarfield);
+    setTimeout(function () { heroCanvas.classList.add('visible'); }, 60);
+  })();
+
+  /* ====================================================
+     REGISTER CTA ("READY TO JOIN THE MOVEMENT?")
+     TOP-MIDDLE EXPANDING BACKDROP + 14-03-2027 CLOCK
+  ==================================================== */
+  (function () {
+    var regSection = document.getElementById('register');
+    var expandCircle = document.getElementById('regExpandCircle');
+    var expandRing = document.getElementById('regExpandRing');
+    var centerHub = document.getElementById('regCenterHub');
+    var bgWatermark = document.getElementById('regBgClockWatermark');
+    var hourHand = document.getElementById('regClockHourHand');
+    var minHand = document.getElementById('regClockMinHand');
+    var odometerEl = document.getElementById('regOdometer');
+    if (!regSection || !expandCircle) return;
+
+    // Build rolling digit strips inside each .reg-odo-digit
+    var digitReels = [];
+    if (odometerEl) {
+      var digitEls = odometerEl.querySelectorAll('.reg-odo-digit');
+      digitEls.forEach(function (el) {
+        var targetDigit = parseInt(el.getAttribute('data-target') || '0', 10);
+        var cycles = parseInt(el.getAttribute('data-cycles') || '1', 10);
+        var totalSteps = cycles * 10 + targetDigit;
+        var strip = document.createElement('span');
+        strip.className = 'reg-odo-strip';
+        for (var n = 0; n <= totalSteps; n++) {
+          var cell = document.createElement('span');
+          cell.textContent = String(n % 10);
+          strip.appendChild(cell);
+        }
+        el.innerHTML = '';
+        el.appendChild(strip);
+        digitReels.push({ strip: strip, totalSteps: totalSteps });
+      });
+    }
+
+    var regTarget = 0, regCurrent = 0;
+
+    function clampV(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
+    function easeOutC(t) { return 1 - Math.pow(1 - t, 3); }
+    function easeInOutC(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+
+    function computeRegTarget() {
+      var rect = regSection.getBoundingClientRect();
+      var vh = window.innerHeight || document.documentElement.clientHeight || 900;
+      var totalTravel = Math.max(1, (vh * 0.90) + Math.max(0, regSection.offsetHeight - vh));
+      regTarget = clampV((vh * 0.90 - rect.top) / totalTravel);
+    }
+
+    function applyRegFrame() {
+      var p = regCurrent;
+      var hubIn = easeOutC(clampV(p / 0.18));
+      var spread = easeInOutC(clampV((p - 0.06) / 0.72));
+      var settleFade = 1 - clampV((spread - 0.72) / 0.28);
+      var countProg = easeInOutC(clampV((p - 0.05) / 0.80));
+
+      var logoScale = 0.9 + spread * 0.1;
+      var logoRot = -(p * 420);
+      expandCircle.style.transform =
+        'translate(-50%, -50%) scale(' + logoScale.toFixed(4) + ') rotate(' + logoRot.toFixed(2) + 'deg)';
+      expandCircle.style.opacity = (0.1 + hubIn * 0.05).toFixed(3);
+
+      // Move rolling odometer digits and lock onto 14-03-2027 when scroll completes
+      for (var i = 0; i < digitReels.length; i++) {
+        var reel = digitReels[i];
+        var posEm = countProg * reel.totalSteps * 1.15;
+        reel.strip.style.transform = 'translate3d(0, -' + posEm.toFixed(4) + 'em, 0)';
+      }
+
+      // Sweep analog clock hands cleanly while scrolling
+      if (minHand) {
+        var minDeg = countProg * 360 * 3;
+        minHand.setAttribute('transform', 'rotate(' + minDeg.toFixed(2) + ' 32 32)');
+      }
+      if (hourHand) {
+        var hourDeg = countProg * 420;
+        hourHand.setAttribute('transform', 'rotate(' + hourDeg.toFixed(2) + ' 32 32)');
+      }
+
+      // Update background watermark counter from 01-01-2025 -> 14-03-2027
+      if (bgWatermark) {
+        var day = Math.round(1 + countProg * 13);
+        var month = Math.round(1 + countProg * 2);
+        var year = Math.round(2025 + countProg * 2);
+        var dd = day < 10 ? '0' + day : String(day);
+        var mm = month < 10 ? '0' + month : String(month);
+        bgWatermark.textContent = dd + '-' + mm + '-' + year;
+      }
+    }
+
+    function tickRegCta() {
+      if (signal.aborted) return;
+      if (reduceMotion) {
+        regCurrent = regTarget;
+        applyRegFrame();
+        regCtaAnimFrame = null;
+        return;
+      }
+
+      regCurrent += (regTarget - regCurrent) * 0.16;
+      applyRegFrame();
+
+      if (Math.abs(regTarget - regCurrent) > 0.001) {
+        regCtaAnimFrame = requestAnimationFrame(tickRegCta);
+      } else {
+        regCurrent = regTarget;
+        applyRegFrame();
+        regCtaAnimFrame = null;
+      }
+    }
+
+    function onRegScroll() {
+      computeRegTarget();
+      if (!regCtaAnimFrame) {
+        regCtaAnimFrame = requestAnimationFrame(tickRegCta);
+      }
+    }
+
+    computeRegTarget();
+    regCurrent = regTarget;
+    applyRegFrame();
+
+    window.addEventListener('scroll', onRegScroll, { passive: true, signal: signal });
+    window.addEventListener('resize', onRegScroll, { passive: true, signal: signal });
+  })();
+
+  /* ====================================================
+     FOOTER "INSPIRE X" PARTICLE WORDMARK (SCROLL-ASSEMBLED)
+  ==================================================== */
+  (function () {
+    var wrap = document.getElementById('footerParticlesWrap');
+    var fCanvas = document.getElementById('footerParticlesCanvas');
+    if (!wrap || !fCanvas) return;
+    var fCtx = fCanvas.getContext('2d');
+    if (!fCtx) return;
+
+    var FW = 0, FH = 0, dpr = 1;
+    var dots = [];
+    var targetP = 0, currentP = 0;
+    var isVisible = false;
+    var pointerX = -9999, pointerY = -9999;
+
+    function clampF(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
+
+    function sampleColor(normX) {
+      // Multi-stop gradient across INSPIRE X: warm orange -> peach -> lavender -> sky cyan -> cobalt blue
+      var stops = [
+        [255, 118, 42],
+        [255, 178, 92],
+        [235, 168, 200],
+        [142, 174, 255],
+        [56, 189, 248],
+        [45, 110, 255]
+      ];
+      var pos = clampF(normX) * (stops.length - 1);
+      var idx = Math.min(stops.length - 2, Math.floor(pos));
+      var frac = pos - idx;
+      var c0 = stops[idx], c1 = stops[idx + 1];
+      var r = Math.round(c0[0] + (c1[0] - c0[0]) * frac);
+      var g = Math.round(c0[1] + (c1[1] - c0[1]) * frac);
+      var b = Math.round(c0[2] + (c1[2] - c0[2]) * frac);
+      return r + ',' + g + ',' + b;
+    }
+
+    function buildWordParticles() {
+      FW = wrap.clientWidth || window.innerWidth;
+      FH = wrap.clientHeight || 180;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      fCanvas.width = Math.floor(FW * dpr);
+      fCanvas.height = Math.floor(FH * dpr);
+      fCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      var off = document.createElement('canvas');
+      off.width = FW;
+      off.height = FH;
+      var oCtx = off.getContext('2d');
+      if (!oCtx) return;
+
+      var footerWord = "INSPIREX '27";
+      var fontSize = Math.floor(FH * 0.82);
+      var fontFamily = '"Unbounded", "Syne", "Inter", sans-serif';
+      oCtx.font = '900 ' + fontSize + 'px ' + fontFamily;
+      var measured = oCtx.measureText(footerWord).width;
+      if (measured > FW * 0.90) {
+        fontSize = Math.floor(fontSize * ((FW * 0.90) / Math.max(1, measured)));
+        oCtx.font = '900 ' + fontSize + 'px ' + fontFamily;
+      }
+
+      oCtx.fillStyle = '#ffffff';
+      oCtx.textAlign = 'center';
+      oCtx.textBaseline = 'middle';
+      oCtx.fillText(footerWord, FW / 2, FH * 0.54);
+
+      var imgData = oCtx.getImageData(0, 0, FW, FH).data;
+      // Pick step size to keep ~4500-7500 stippled dots across desktop & mobile
+      var step = FW < 520 ? 3 : FW < 1000 ? 4 : 5;
+      if (FH < 150 && step > 3) step = 3;
+
+      var nextDots = [];
+      for (var y = 0; y < FH; y += step) {
+        for (var x = 0; x < FW; x += step) {
+          var alpha = imgData[(y * FW + x) * 4 + 3];
+          if (alpha > 90) {
+            var jx = (Math.random() - 0.5) * step * 0.85;
+            var jy = (Math.random() - 0.5) * step * 0.85;
+            var tx = x + jx;
+            var ty = y + jy;
+            var normX = tx / Math.max(1, FW);
+            // Scattered across the full footer band horizontally & vertically
+            var sx = Math.random() * FW;
+            var sy = Math.random() * FH;
+            nextDots.push({
+              tx: tx,
+              ty: ty,
+              sx: sx,
+              sy: sy,
+              col: sampleColor(normX),
+              sz: FW < 640 ? (1.1 + Math.random() * 0.85) : (1.35 + Math.random() * 1.15),
+              delay: clampF(normX * 0.24 + Math.random() * 0.24),
+              phase: Math.random() * Math.PI * 2,
+              drift: 0.7 + Math.random() * 1.1
+            });
+          }
+        }
+      }
+      dots = nextDots;
+    }
+
+    function computeFooterTarget() {
+      var rect = wrap.getBoundingClientRect();
+      var vh = window.innerHeight || document.documentElement.clientHeight || 900;
+      isVisible = rect.top < vh + 120 && rect.bottom > -120;
+
+      var startY = vh * 1.04;
+      var endY = vh - rect.height * 0.94;
+      var p = clampF((startY - rect.top) / Math.max(80, startY - endY));
+      if (window.scrollY + vh >= document.documentElement.scrollHeight - 10) {
+        p = 1;
+      }
+      targetP = p;
+    }
+
+    var startT = performance.now();
+    function renderFooterParticles(now) {
+      if (signal.aborted) return;
+      footerParticlesAnimFrame = requestAnimationFrame(renderFooterParticles);
+
+      if (!isVisible && Math.abs(targetP - currentP) < 0.002) {
+        return;
+      }
+
+      if (reduceMotion) {
+        currentP = targetP;
+      } else {
+        currentP += (targetP - currentP) * 0.14;
+      }
+
+      var t = (now - startT) * 0.001;
+      fCtx.clearRect(0, 0, FW, FH);
+
+      var hasPointer = pointerX > -500 && pointerY > -500 && !reduceMotion;
+
+      for (var i = 0; i < dots.length; i++) {
+        var d = dots[i];
+        var lp = clampF((currentP - d.delay) / (1 - d.delay));
+        var e = 1 - Math.pow(1 - lp, 3);
+
+        var x = d.sx + (d.tx - d.sx) * e;
+        var y = d.sy + (d.ty - d.sy) * e;
+
+        if (!reduceMotion && e < 0.995) {
+          var wander = (1 - e) * 6.5;
+          x += Math.cos(t * d.drift + d.phase) * wander;
+          y += Math.sin(t * d.drift * 1.15 + d.phase) * wander;
+        }
+
+        if (hasPointer) {
+          var dx = x - pointerX;
+          var dy = y - pointerY;
+          var distSq = dx * dx + dy * dy;
+          if (distSq < 4200 && distSq > 0.1) {
+            var dist = Math.sqrt(distSq);
+            var push = (1 - dist / 65) * 14;
+            x += (dx / dist) * push;
+            y += (dy / dist) * push;
+          }
+        }
+
+        var alpha = 0.62 + e * 0.38;
+        fCtx.fillStyle = 'rgba(' + d.col + ',' + alpha.toFixed(2) + ')';
+        fCtx.fillRect(x, y, d.sz, d.sz);
+      }
+    }
+
+    buildWordParticles();
+    computeFooterTarget();
+    currentP = targetP;
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () {
+        if (!signal.aborted) buildWordParticles();
+      });
+    }
+
+    window.addEventListener('scroll', computeFooterTarget, { passive: true, signal: signal });
+    window.addEventListener('resize', function () {
+      buildWordParticles();
+      computeFooterTarget();
+    }, { passive: true, signal: signal });
+
+    wrap.addEventListener('pointermove', function (e) {
+      var r = wrap.getBoundingClientRect();
+      pointerX = e.clientX - r.left;
+      pointerY = e.clientY - r.top;
+    }, { passive: true, signal: signal });
+    wrap.addEventListener('pointerleave', function () {
+      pointerX = -9999;
+      pointerY = -9999;
+    }, { passive: true, signal: signal });
+
+    footerParticlesAnimFrame = requestAnimationFrame(renderFooterParticles);
+  })();
+
+  /* ====================================================
+     SPEAKERS ("WHO'S TALKING") ORIGINAL GRID -> LEFT STACK -> 360° FLIP
+  ==================================================== */
+  (function () {
+    var sec = document.getElementById('speakers');
+    var stage = document.getElementById('speakersStage');
+    var ghostGrid = document.getElementById('speakersGridGhost');
+    var activeNumEl = document.getElementById('speakersActiveNum');
+    var introSubEl = document.getElementById('speakersIntroSub');
+    var progressPillEl = document.getElementById('speakersProgressPill');
+    var dialBgEl = sec ? sec.querySelector('.speakers-dial-bg') : null;
+    var speakersClubLogoEl = document.getElementById('speakersClubLogo');
+    if (!sec || !stage || !ghostGrid) return;
+
+    var slots = Array.from(ghostGrid.querySelectorAll('.speaker-slot'));
+    var cards = Array.from(stage.querySelectorAll('.speaker-deck-card'));
+    var details = Array.from(stage.querySelectorAll('.speaker-detail-pane'));
+    var count = Math.min(cards.length, slots.length);
+    if (!count) return;
+
+    var gridLayout = [];
+    var stageW = 1100;
+    var cardW = 350;
+    var cardH = 466;
+    var spTarget = 0, spCurrent = 0;
+
+    function clampS(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
+    function easeOutS(t) { return 1 - Math.pow(1 - t, 3); }
+    function easeInS(t) { return t * t * t; }
+    function easeInOutS(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+
+    function measureSpeakerGrid() {
+      stageW = stage.clientWidth || window.innerWidth;
+      gridLayout = slots.map(function (slot) {
+        return {
+          x: slot.offsetLeft,
+          y: slot.offsetTop,
+          w: slot.offsetWidth,
+          h: slot.offsetHeight
+        };
+      });
+      if (gridLayout[0] && gridLayout[0].w > 0) {
+        cardW = gridLayout[0].w;
+        cardH = gridLayout[0].h;
+        for (var i = 0; i < count; i++) {
+          cards[i].style.width = cardW + 'px';
+          cards[i].style.height = cardH + 'px';
+        }
+      }
+    }
+
+    function computeSpeakersDeckTarget() {
+      var rect = sec.getBoundingClientRect();
+      var vh = window.innerHeight || document.documentElement.clientHeight || 900;
+      var maxTravel = Math.max(1, sec.offsetHeight - vh);
+      spTarget = clampS(-rect.top / maxTravel);
+    }
+
+    function applySpeakersDeckFrame() {
+      if (!gridLayout.length) measureSpeakerGrid();
+      var p = spCurrent;
+      var vw = window.innerWidth || 1200;
+      var vh = window.innerHeight || 900;
+      var isMobile = vw <= 768;
+
+      var stageTopInSticky = stage.offsetTop || 175;
+      var bottomReserve = isMobile ? 28 : 54;
+      var availH = Math.max(240, vh - stageTopInSticky - bottomReserve);
+      var showcaseScale = isMobile
+        ? Math.min(0.84, (availH * 0.48) / Math.max(1, cardH))
+        : Math.min(1, (availH - 12) / Math.max(1, cardH));
+
+      var scaledCardH = cardH * showcaseScale;
+      var centerBias = isMobile ? 0.46 : 0.34;
+      var showcaseY = isMobile
+        ? Math.max(0, (availH * 0.46 - cardH) * 0.5)
+        : Math.max(-10, ((availH - scaledCardH) * centerBias) - ((cardH - scaledCardH) * 0.5));
+
+      var leftX = isMobile ? (stageW - cardW) * 0.5 : Math.max(0, stageW * 0.24 - cardW * 0.5);
+      var rightX = isMobile ? (stageW - cardW) * 0.5 : Math.min(stageW - cardW, stageW * 0.76 - cardW * 0.5);
+      var centerX = (stageW - cardW) * 0.5;
+
+      function slotXFor(idx) {
+        if (isMobile) return centerX;
+        return idx % 2 === 0 ? leftX : rightX;
+      }
+
+      // Crossfade intro subtitle -> progress pill & Connect Club emblem backdrop as cards gather
+      var uiSwap = easeInOutS(clampS(p / 0.12));
+      if (introSubEl) introSubEl.style.opacity = (1 - uiSwap).toFixed(3);
+      if (progressPillEl) progressPillEl.style.opacity = uiSwap.toFixed(3);
+      if (dialBgEl) dialBgEl.style.opacity = uiSwap.toFixed(3);
+      if (speakersClubLogoEl) {
+        speakersClubLogoEl.style.transform = 'rotate(' + (p * 420).toFixed(2) + 'deg)';
+      }
+
+      var travelDist = isMobile ? 165 : Math.min(320, Math.round(availH * 0.54));
+
+      var cardStates = cards.map(function () {
+        return { x: leftX, y: showcaseY, rotZ: 0, rotY: 0, scale: showcaseScale, opacity: 0, z: 1 };
+      });
+      var detailStates = details.map(function () {
+        return { y: travelDist, opacity: 0, pe: 'none' };
+      });
+
+      var activeIdx = 0;
+
+      if (p < 0.16) {
+        // Phase 0: Original 3x2 grid positions & original card sizes -> gather smoothly to left stack
+        var gather = easeInOutS(clampS(p / 0.16));
+        for (var i = 0; i < count; i++) {
+          var g = gridLayout[i] || { x: 0, y: 0 };
+          var targetX = leftX - i * (isMobile ? 4 : 8);
+          var targetY = showcaseY + i * 2;
+          var targetRotZ = -i * 1.1;
+          var targetScale = showcaseScale * (1 - i * 0.025);
+
+          cardStates[i].x = g.x + (targetX - g.x) * gather;
+          cardStates[i].y = g.y + (targetY - g.y) * gather;
+          cardStates[i].rotZ = targetRotZ * gather;
+          cardStates[i].rotY = 0;
+          cardStates[i].scale = 1 + (targetScale - 1) * gather;
+          cardStates[i].opacity = i === 0 ? 1 : (1 - gather * (i <= 2 ? 0.76 : 1));
+          cardStates[i].z = 30 - i;
+        }
+        var d0In = easeOutS(clampS((p - 0.03) / 0.13));
+        detailStates[0] = {
+          y: (1 - d0In) * travelDist,
+          opacity: easeOutS(clampS(d0In / 0.7)),
+          pe: d0In > 0.35 ? 'auto' : 'none'
+        };
+        activeIdx = 0;
+      } else {
+        // Phase 1..N: One by one 360-degree spin between left & right at original card size
+        var u = clampS((p - 0.16) / 0.75) * (count - 1);
+        var k = Math.min(count - 2, Math.floor(u));
+        var local = u - k;
+        if (u >= count - 1) {
+          k = count - 1;
+          local = 0;
+        }
+
+        if (k === count - 1) {
+          var endExit = clampS((p - 0.91) / 0.09);
+          var endMove = easeInOutS(endExit);
+          var endFade = 1 - easeInOutS(clampS((endExit - 0.28) / 0.72));
+          cardStates[k] = {
+            x: slotXFor(k), y: showcaseY, rotZ: 0, rotY: 0, scale: showcaseScale, opacity: 1, z: 30
+          };
+          detailStates[k] = {
+            y: -endMove * travelDist,
+            opacity: endFade,
+            pe: endExit < 0.45 ? 'auto' : 'none'
+          };
+          activeIdx = k;
+        } else if (local < 0.35) {
+          var drift = (local / 0.35) * 24;
+          cardStates[k] = {
+            x: slotXFor(k), y: showcaseY, rotZ: 0, rotY: 0, scale: showcaseScale, opacity: 1, z: 30
+          };
+          detailStates[k] = { y: -drift, opacity: 1, pe: 'auto' };
+          activeIdx = k;
+
+          for (var r = k + 1; r < count; r++) {
+            var depth = r - k;
+            cardStates[r] = {
+              x: leftX - depth * 8,
+              y: showcaseY + depth * 2,
+              rotZ: -depth * 1.1,
+              rotY: 0,
+              scale: showcaseScale * Math.max(0.84, 0.94 - depth * 0.025),
+              opacity: depth <= 2 ? Math.max(0, 0.24 - depth * 0.07) : 0,
+              z: 10 - depth
+            };
+          }
+        } else if (local < 0.85) {
+          var trans = easeInOutS(clampS((local - 0.35) / 0.50));
+          var fromX = slotXFor(k);
+          var toX = slotXFor(k + 1);
+
+          var outFade = 1 - clampS((trans - 0.38) / 0.14);
+          var outMove = clampS(trans * 2);
+          cardStates[k] = {
+            x: fromX + (centerX - fromX) * outMove,
+            y: showcaseY,
+            rotZ: 0,
+            rotY: trans * 360,
+            scale: showcaseScale * (1 - Math.sin(trans * Math.PI) * 0.08),
+            opacity: trans < 0.52 ? outFade : 0,
+            z: trans < 0.5 ? 32 : 12
+          };
+
+          var inFade = clampS((trans - 0.44) / 0.14);
+          var inMove = easeOutS(clampS((trans - 0.45) / 0.55));
+          cardStates[k + 1] = {
+            x: centerX + (toX - centerX) * inMove,
+            y: showcaseY,
+            rotZ: 0,
+            rotY: trans * 360,
+            scale: showcaseScale * (1 - Math.sin(trans * Math.PI) * 0.08),
+            opacity: trans >= 0.44 ? inFade : 0,
+            z: trans >= 0.5 ? 32 : 14
+          };
+
+          // Keep text visible as it moves far upward, fading only in the upper half of exit
+          var outTextMove = easeOutS(clampS(trans / 0.72));
+          var outTextFade = 1 - easeInOutS(clampS((trans - 0.22) / 0.52));
+          detailStates[k] = {
+            y: -24 - outTextMove * (travelDist - 24),
+            opacity: outTextFade,
+            pe: 'none'
+          };
+
+          // Rise smoothly all the way up from bottom while fading in
+          var inTextP = clampS((trans - 0.18) / 0.82);
+          var inTextMove = easeOutS(inTextP);
+          var inTextAlpha = easeOutS(clampS(inTextP / 0.65));
+          detailStates[k + 1] = {
+            y: 24 + (1 - inTextMove) * (travelDist - 24),
+            opacity: inTextAlpha,
+            pe: inTextAlpha > 0.4 ? 'auto' : 'none'
+          };
+
+          activeIdx = trans < 0.5 ? k : k + 1;
+        } else {
+          var settleP = (local - 0.85) / 0.15;
+          cardStates[k + 1] = {
+            x: slotXFor(k + 1), y: showcaseY, rotZ: 0, rotY: 0, scale: showcaseScale, opacity: 1, z: 30
+          };
+          detailStates[k + 1] = { y: 24 * (1 - settleP), opacity: 1, pe: 'auto' };
+          activeIdx = k + 1;
+
+          for (var r2 = k + 2; r2 < count; r2++) {
+            var d2 = r2 - (k + 1);
+            cardStates[r2] = {
+              x: leftX - d2 * 8,
+              y: showcaseY + d2 * 2,
+              rotZ: -d2 * 1.1,
+              rotY: 0,
+              scale: showcaseScale * Math.max(0.84, 0.94 - d2 * 0.025),
+              opacity: d2 <= 2 ? Math.max(0, 0.24 - d2 * 0.07) : 0,
+              z: 10 - d2
+            };
+          }
+        }
+      }
+
+      for (var c = 0; c < count; c++) {
+        var st = cardStates[c];
+        cards[c].style.transform =
+          'translate3d(' + st.x.toFixed(2) + 'px, ' + st.y.toFixed(2) + 'px, 0) ' +
+          'rotateZ(' + st.rotZ.toFixed(2) + 'deg) ' +
+          'rotateY(' + st.rotY.toFixed(2) + 'deg) ' +
+          'scale(' + st.scale.toFixed(4) + ')';
+        cards[c].style.opacity = st.opacity.toFixed(3);
+        cards[c].style.zIndex = String(st.z);
+        cards[c].style.pointerEvents = st.opacity > 0.4 ? 'auto' : 'none';
+      }
+
+      for (var d = 0; d < details.length; d++) {
+        var ds = detailStates[d];
+        details[d].style.transform = 'translate3d(0, calc(-50% + ' + ds.y.toFixed(2) + 'px), 0)';
+        details[d].style.opacity = ds.opacity.toFixed(3);
+        details[d].style.pointerEvents = ds.pe;
+      }
+
+      if (activeNumEl) {
+        activeNumEl.textContent = '0' + (activeIdx + 1);
+      }
+    }
+
+    function tickSpeakersDeck() {
+      if (signal.aborted) return;
+      if (reduceMotion) {
+        spCurrent = spTarget;
+        applySpeakersDeckFrame();
+        speakersDeckAnimFrame = null;
+        return;
+      }
+
+      spCurrent += (spTarget - spCurrent) * 0.16;
+      applySpeakersDeckFrame();
+
+      if (Math.abs(spTarget - spCurrent) > 0.0008) {
+        speakersDeckAnimFrame = requestAnimationFrame(tickSpeakersDeck);
+      } else {
+        spCurrent = spTarget;
+        applySpeakersDeckFrame();
+        speakersDeckAnimFrame = null;
+      }
+    }
+
+    function onSpeakersDeckScroll() {
+      computeSpeakersDeckTarget();
+      if (!speakersDeckAnimFrame) {
+        speakersDeckAnimFrame = requestAnimationFrame(tickSpeakersDeck);
+      }
+    }
+
+    function onSpeakersResize() {
+      measureSpeakerGrid();
+      onSpeakersDeckScroll();
+    }
+
+    measureSpeakerGrid();
+    computeSpeakersDeckTarget();
+    spCurrent = spTarget;
+    applySpeakersDeckFrame();
+
+    window.addEventListener('scroll', onSpeakersDeckScroll, { passive: true, signal: signal });
+    window.addEventListener('resize', onSpeakersResize, { passive: true, signal: signal });
+  })();
+
+  /* ====================================================
+     ABOUT ("THE IDEA") HALF CONNECT CLUB LOGO CLOCKWISE SCROLL
+  ==================================================== */
+  (function () {
+    var aboutSec = document.getElementById('about');
+    var clubLogo = document.getElementById('aboutClubLogo');
+    if (!aboutSec || !clubLogo) return;
+
+    var targetDeg = 0;
+    var currentDeg = 0;
+
+    function clampA(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
+
+    function computeAboutLogoTarget() {
+      var rect = aboutSec.getBoundingClientRect();
+      var vh = window.innerHeight || document.documentElement.clientHeight || 900;
+      var prog = clampA((vh - rect.top) / Math.max(1, rect.height + vh));
+      // Positive angle rotates clockwise as the user scrolls down
+      targetDeg = prog * 300;
+    }
+
+    function tickAboutLogo() {
+      if (signal.aborted) return;
+      if (reduceMotion) {
+        currentDeg = targetDeg;
+        clubLogo.style.transform = 'rotate(' + currentDeg.toFixed(2) + 'deg)';
+        aboutLogoAnimFrame = null;
+        return;
+      }
+
+      currentDeg += (targetDeg - currentDeg) * 0.14;
+      clubLogo.style.transform = 'rotate(' + currentDeg.toFixed(2) + 'deg)';
+
+      if (Math.abs(targetDeg - currentDeg) > 0.08) {
+        aboutLogoAnimFrame = requestAnimationFrame(tickAboutLogo);
+      } else {
+        currentDeg = targetDeg;
+        clubLogo.style.transform = 'rotate(' + currentDeg.toFixed(2) + 'deg)';
+        aboutLogoAnimFrame = null;
+      }
+    }
+
+    function onAboutScroll() {
+      computeAboutLogoTarget();
+      if (!aboutLogoAnimFrame) {
+        aboutLogoAnimFrame = requestAnimationFrame(tickAboutLogo);
+      }
+    }
+
+    computeAboutLogoTarget();
+    currentDeg = targetDeg;
+    clubLogo.style.transform = 'rotate(' + currentDeg.toFixed(2) + 'deg)';
+
+    window.addEventListener('scroll', onAboutScroll, { passive: true, signal: signal });
+    window.addEventListener('resize', onAboutScroll, { passive: true, signal: signal });
   })();
 
 })();

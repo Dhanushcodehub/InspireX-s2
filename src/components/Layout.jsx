@@ -4,6 +4,29 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { initAnimations, destroyEarth } from '../animations';
+import TrainAnimation from './TrainAnimation';
+
+function BrandLockup({ showSeason = false }) {
+  return (
+    <Link href="/" className="logo">
+      <span className="logo-partners">
+        <img
+          src="/vardhaman-logo.png"
+          alt="Vardhaman College of Engineering"
+          className="logo-partner-img logo-partner-vce"
+        />
+        <span className="logo-partner-sep" aria-hidden="true">|</span>
+        <img
+          src="/connectclub-logo.png"
+          alt="Connect Club"
+          className="logo-partner-img logo-partner-club"
+        />
+      </span>
+      <span className="logo-word">INSPIREX</span>
+      {showSeason && <span className="season-tag">Season2</span>}
+    </Link>
+  );
+}
 
 export default function Layout({ children }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -20,8 +43,22 @@ export default function Layout({ children }) {
       initAnimations();
     }, 150);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      destroyEarth();
+    };
   }, [pathname]);
+
+  useEffect(() => {
+    const header = document.getElementById('siteHeader');
+    if (header) header.classList.toggle('menu-open', menuOpen);
+    if (!menuOpen) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [menuOpen]);
 
   return (
     <>
@@ -33,40 +70,41 @@ export default function Layout({ children }) {
       <div id="ignitionMeter"></div>
 
       {/* Navigation */}
-      <header>
-        <div className={`nav-glass ${menuOpen ? 'scrolled' : ''}`}>
-          <nav className="wrap">
-            <Link href="/" className="logo">
-              <span className="mark"></span>INSPIRE X <span className="season-tag">Season2</span>
-            </Link>
-            
-            {!isRegister && (
-              <div className="nav-links" id="navLinks">
-                <a href="/#home" className="active">Home</a>
-                <a href="/#about">About</a>
-                <a href="/#speakers">Speakers</a>
-                <a href="/#schedule">Schedule</a>
-                <a href="/#team">Team</a>
-                <a href="/#reviews">Reviews</a>
-                <a href="/#faq">FAQ</a>
-              </div>
-            )}
+      <header id="siteHeader">
+        <div className="header-bar">
+          <div className="nav-glass">
+            <nav className="wrap">
+              <BrandLockup showSeason />
+              
+              {!isRegister && (
+                <div className="nav-links" id="navLinks">
+                  <a href="/#home" className="active">Home</a>
+                  <a href="/#about">About</a>
+                  <a href="/#speakers">Speakers</a>
+                  <a href="/#schedule">Schedule</a>
+                  <a href="/#reviews">Reviews</a>
+                  <a href="/#faq">FAQ</a>
+                </div>
+              )}
 
-            <Link href="/register" className="nav-cta">
+              <button 
+                className={`burger ${menuOpen ? 'open' : ''}`} 
+                onClick={() => setMenuOpen(!menuOpen)}
+                aria-label="Toggle menu"
+              >
+                <span></span><span></span><span></span>
+              </button>
+            </nav>
+          </div>
+
+          {!isRegister && (
+            <Link href="/register" className="nav-cta header-float-cta" id="headerFloatCta">
               Register Now
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                 <path d="M5 12h14M13 6l6 6-6 6"/>
               </svg>
             </Link>
-
-            <button 
-              className={`burger ${menuOpen ? 'open' : ''}`} 
-              onClick={() => setMenuOpen(!menuOpen)}
-              aria-label="Toggle menu"
-            >
-              <span></span><span></span><span></span>
-            </button>
-          </nav>
+          )}
         </div>
         
         <div className={`mobile-panel ${menuOpen ? 'open' : ''}`}>
@@ -76,7 +114,6 @@ export default function Layout({ children }) {
               <a href="/#about" onClick={() => setMenuOpen(false)}>About</a>
               <a href="/#speakers" onClick={() => setMenuOpen(false)}>Speakers</a>
               <a href="/#schedule" onClick={() => setMenuOpen(false)}>Schedule</a>
-              <a href="/#team" onClick={() => setMenuOpen(false)}>Team</a>
               <a href="/#reviews" onClick={() => setMenuOpen(false)}>Reviews</a>
               <a href="/#faq" onClick={() => setMenuOpen(false)}>FAQ</a>
             </>
@@ -88,18 +125,20 @@ export default function Layout({ children }) {
       </header>
 
       {/* Page Content */}
-      <main>
-        {children}
-      </main>
+      <div className="page-flow">
+        <main>
+          {children}
+        </main>
+
+        <TrainAnimation />
+      </div>
 
       {/* Footer */}
       <footer>
         <div className="wrap">
           <div className="footer-top">
             <div className="footer-brand">
-              <Link href="/" className="logo">
-                <span className="mark"></span>INSPIRE X
-              </Link>
+              <BrandLockup />
               <p>Illuminating Minds, Building Bridges.<br/>Join us for an unforgettable day of discovery and innovation.</p>
               <div className="socials">
                 <a href="#" className="social-btn" aria-label="Twitter">
@@ -136,7 +175,9 @@ export default function Layout({ children }) {
             </button>
           </div>
         </div>
-        <div className="footer-fade-text">INSPIRE X</div>
+        <div className="footer-particles-wrap" id="footerParticlesWrap">
+          <canvas id="footerParticlesCanvas" aria-label="INSPIREX '27"></canvas>
+        </div>
       </footer>
     </>
   );

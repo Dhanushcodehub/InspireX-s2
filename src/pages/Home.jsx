@@ -1,6 +1,8 @@
 import React from 'react';
 import Link from 'next/link';
 import BrainNetwork from '../components/BrainNetwork';
+import InspireVideo from '../components/InspireVideo';
+import InspirexWordmark from '../components/InspirexWordmark';
 import '../index.css';
 
 export default function Home() {
@@ -8,70 +10,48 @@ export default function Home() {
     <>
       {/* ============ HERO ============ */}
       <section className="hero" id="home">
-        <canvas id="heroCanvas"></canvas>
-        <div className="hero-vignette"></div>
-        <div className="hero-orb hero-orb-1"></div>
-        <div className="hero-orb hero-orb-2"></div>
-        <div className="hero-orb hero-orb-3"></div>
-        <div className="wrap hero-split">
-          <div className="hero-content">
-            <div className="hero-eyebrow-row">
-              <span className="powered-pill">
-                <span className="pulse-dot"></span>
-                Powered by <b>Connect Club</b>
-              </span>
-            </div>
-            <h1>
-              <div className="line"><span>Ignite Your</span></div>
-              <div className="line"><span>Inspire X</span></div>
-            </h1>
-            <p className="hero-season">Season Two &nbsp;·&nbsp; 13 September 2026</p>
-            <p className="hero-tagline">
-              "Illuminating Minds, Building Bridges" — a day built around the people whose ideas change the way you see what's possible.
-            </p>
+        <div className="hero-sticky">
+          <canvas id="heroCanvas"></canvas>
+          <div className="hero-space-nebula" aria-hidden="true"></div>
+          <div className="hero-vignette"></div>
+          <div className="hero-orb hero-orb-1"></div>
+          <div className="hero-orb hero-orb-2"></div>
+          <div className="hero-orb hero-orb-3"></div>
 
-            <div className="info-pills">
-              <span className="info-pill">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M12 2C8 2 5 5.5 5 9.5 5 15 12 22 12 22s7-7 7-12.5C19 5.5 16 2 12 2z"/>
-                  <circle cx="12" cy="9.5" r="2.5"/>
-                </svg>
-                Vardhaman College of Engineering
-              </span>
-              <span className="info-pill">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <rect x="3" y="5" width="18" height="16" rx="2"/>
-                  <path d="M3 10h18M8 3v4M16 3v4"/>
-                </svg>
-                13th September 2026 · 8:00 AM
-              </span>
-            </div>
-
-            <div className="hero-actions">
-              <Link href="/register" className="btn btn-primary" id="heroRegisterBtn">
-                Secure Your Spot
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-              </Link>
-              <a href="#speakers" className="secondary-btn">Explore Lineup</a>
-            </div>
-
-            <div className="countdown" id="countdown" aria-label="Countdown to event">
-              <div className="count-box"><span className="num" id="cdDays">00</span><div className="lbl">Days</div></div>
-              <div className="count-box"><span className="num" id="cdHrs">00</span><div className="lbl">Hours</div></div>
-              <div className="count-box"><span className="num" id="cdMins">00</span><div className="lbl">Mins</div></div>
-              <div className="count-box"><span className="num" id="cdSecs">00</span><div className="lbl">Secs</div></div>
+          {/* Centered title — stays visible while Earth rises into center */}
+          <div className="wrap hero-center-content" id="heroContentWrap">
+            <div className="hero-content">
+              <h1>
+                <div className="line"><span>Ignite Your</span></div>
+                <div className="line">
+                  <span className="hero-wordmark-span">
+                    <InspirexWordmark idPrefix="hero" className="hero-wordmark-svg" />
+                  </span>
+                </div>
+              </h1>
+              <div className="hero-scroll-cta-wrap" id="heroScrollCtaWrap">
+                <Link href="/register" className="nav-cta hero-scroll-cta" id="heroRegisterBtn">
+                  Register Now
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                    <path d="M5 12h14M13 6l6 6-6 6"/>
+                  </svg>
+                </Link>
+              </div>
             </div>
           </div>
 
-          <div className="hero-visual">
+          {/* Earth stage — peeks as glowing horizon at bottom, rises to full center sphere on scroll */}
+          <div className="hero-globe-anchor" id="heroGlobeAnchor">
+            <div className="earth-edge-glow" aria-hidden="true"></div>
+            <div className="earth-rim-flare" id="earthRimFlare" aria-hidden="true"></div>
+            
             <div className="ambient-plasma"></div>
-            <div id="season-text-top">SEASON</div>
-            <div id="season-text-bottom">2</div>
             <div id="earth-canvas-container"></div>
           </div>
-        </div>
-        <div className="scroll-cue">
-          <div className="stick"></div>SCROLL
+
+          <div className="scroll-cue">
+            <div className="stick"></div>SCROLL
+          </div>
         </div>
       </section>
 
@@ -80,6 +60,9 @@ export default function Home() {
 
       {/* ============ ABOUT ============ */}
       <section className="about" id="about">
+        <div className="about-club-logo-wrap" aria-hidden="true">
+          <img src="/connectclub-logo.png" id="aboutClubLogo" className="about-club-logo" alt="" />
+        </div>
         <div className="wrap about-grid">
           <div className="reveal">
             <div className="eyebrow">The Idea</div>
@@ -90,92 +73,173 @@ export default function Home() {
             <p className="manifesto-body">
               InspireX is Connect Club's flagship speaker series — a single day where founders, creators, and people who've taken the harder, less-charted path sit across from students and talk honestly about how they got there. No stage-only distance. Real Q&amp;A, real conversations, and a room full of people figuring out their next move.
             </p>
+
+            <div className="about-cta">
+              <Link href="/register" className="about-register-btn">
+                <span className="about-btn-bg" />
+                <span className="about-btn-shine" />
+                <span className="about-btn-content">
+                  Register Now
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                    <path d="M5 12h14M13 6l6 6-6 6"/>
+                  </svg>
+                </span>
+              </Link>
+              <span className="about-cta-note">Free · Limited seats</span>
+            </div>
           </div>
-          <div className="stat-grid reveal">
-            <div className="stat-cell">
-              <div className="n"><span data-count="6" className="stat-num">0</span><span className="unit">+</span></div>
-              <div className="l">Speakers</div>
-            </div>
-            <div className="stat-cell">
-              <div className="n"><span data-count="4" className="stat-num">0</span><span className="unit">hrs</span></div>
-              <div className="l">Live Talks</div>
-            </div>
-            <div className="stat-cell">
-              <div className="n"><span data-count="1000" className="stat-num">0</span><span className="unit">+</span></div>
-              <div className="l">Attendees Expected</div>
-            </div>
-            <div className="stat-cell">
-              <div className="n"><span data-count="1" className="stat-num">0</span><span className="unit">day</span></div>
-              <div className="l">Fully Packed</div>
-            </div>
+          <div className="reveal">
+            <InspireVideo />
           </div>
         </div>
       </section>
 
       {/* ============ SPEAKERS ============ */}
       <section className="speakers" id="speakers">
-        <div className="wrap">
-          <div className="section-head reveal">
-            <div>
-              <div className="eyebrow">The Lineup</div>
-              <h2>Who's Talking</h2>
-            </div>
-            <p className="section-sub">A mix of founders, creators and specialists — three confirmed, three still being locked in.</p>
+        <div className="speakers-sticky" id="speakersSticky">
+          {/* Connect Club emblem backdrop rotating clockwise on scroll */}
+          <div className="speakers-dial-bg" aria-hidden="true">
+            <img src="/connectclub-logo.png" id="speakersClubLogo" className="speakers-club-logo" alt="" />
+            <div className="speakers-dial-core"></div>
           </div>
-          <div className="speaker-grid">
-            <div className="speaker-card tilt reveal d1">
-              <div className="speaker-bg-text">SWAROOP SWAROOP SWAROOP SWAROOP SWAROOP SWAROOP SWAROOP SWAROOP SWAROOP SWAROOP SWAROOP SWAROOP SWAROOP SWAROOP SWAROOP SWAROOP</div>
-              <img src="speaker1-removebg-preview.png" className="speaker-img" alt="Swaroop" />
-              <div className="speaker-info">
-                <h3>Swaroop</h3>
-                <div className="speaker-role">Keynote · Founder &amp; CEO</div>
+
+          <div className="wrap speakers-sticky-inner">
+            <div className="speakers-top-bar">
+              <div>
+                <div className="eyebrow">The Lineup</div>
+                <h2>Who's Talking</h2>
+              </div>
+              <p className="section-sub speakers-intro-sub" id="speakersIntroSub">
+                A mix of founders, creators and specialists — three confirmed, three still being locked in.
+              </p>
+              <div className="speakers-progress-pill" id="speakersProgressPill">
+                <span id="speakersActiveNum">01</span> / 06
               </div>
             </div>
-            <div className="speaker-card tilt reveal d2">
-              <div className="speaker-bg-text">NIHAR NIHAR NIHAR NIHAR NIHAR NIHAR NIHAR NIHAR NIHAR NIHAR NIHAR NIHAR NIHAR NIHAR NIHAR NIHAR NIHAR NIHAR NIHAR NIHAR NIHAR</div>
-              <img src="speaker2-removebg-preview.png" className="speaker-img" alt="Nihar" />
-              <div className="speaker-info">
-                <h3>Nihar</h3>
-                <div className="speaker-role">Innovation Leader</div>
+
+            <div className="speakers-stage" id="speakersStage">
+              {/* Hidden original 3x2 grid slots used as exact reference geometry at scroll=0 */}
+              <div className="speaker-grid speakers-grid-ghost" id="speakersGridGhost" aria-hidden="true">
+                <div className="speaker-slot"></div>
+                <div className="speaker-slot"></div>
+                <div className="speaker-slot"></div>
+                <div className="speaker-slot"></div>
+                <div className="speaker-slot"></div>
+                <div className="speaker-slot"></div>
               </div>
-            </div>
-            <div className="speaker-card tilt reveal d3">
-              <div className="speaker-bg-text">SPEAKER SPEAKER SPEAKER SPEAKER SPEAKER SPEAKER SPEAKER SPEAKER SPEAKER SPEAKER SPEAKER SPEAKER SPEAKER SPEAKER SPEAKER SPEAKER</div>
-              <img src="speaker1-removebg-preview.png" className="speaker-img" alt="Speaker 3" />
-              <div className="speaker-info">
-                <h3>Mystery Guest</h3>
-                <div className="speaker-role">Author &amp; Podcaster</div>
+              {/* 3D Stacked / Alternating Speaker Cards */}
+              <div className="speakers-cards-layer" id="speakersCardsLayer">
+                <div className="speaker-card speaker-deck-card" data-speaker-idx="0">
+                  <div className="speaker-bg-text">SWAROOP SWAROOP SWAROOP SWAROOP SWAROOP SWAROOP SWAROOP SWAROOP</div>
+                  <img src="speaker1-removebg-preview.png" className="speaker-img" alt="Swaroop" />
+                  <div className="speaker-info">
+                    <h3>Swaroop</h3>
+                    <div className="speaker-role">Keynote · Founder &amp; CEO</div>
+                  </div>
+                </div>
+
+                <div className="speaker-card speaker-deck-card" data-speaker-idx="1">
+                  <div className="speaker-bg-text">NIHAR NIHAR NIHAR NIHAR NIHAR NIHAR NIHAR NIHAR NIHAR NIHAR NIHAR</div>
+                  <img src="speaker2-removebg-preview.png" className="speaker-img" alt="Nihar" />
+                  <div className="speaker-info">
+                    <h3>Nihar</h3>
+                    <div className="speaker-role">Innovation Leader</div>
+                  </div>
+                </div>
+
+                <div className="speaker-card speaker-deck-card" data-speaker-idx="2">
+                  <div className="speaker-bg-text">GUEST GUEST GUEST GUEST GUEST GUEST GUEST GUEST GUEST GUEST</div>
+                  <img src="speaker1-removebg-preview.png" className="speaker-img" alt="Mystery Guest" />
+                  <div className="speaker-info">
+                    <h3>Mystery Guest</h3>
+                    <div className="speaker-role">Author &amp; Podcaster</div>
+                  </div>
+                </div>
+
+                <div className="speaker-card locked speaker-deck-card" data-speaker-idx="3">
+                  <div className="lock-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <rect x="4" y="10" width="16" height="10" rx="2"/>
+                      <path d="M8 10V7a4 4 0 018 0v3"/>
+                    </svg>
+                  </div>
+                  <h3>Mystery Speaker</h3>
+                  <p>Reveal dropping soon</p>
+                </div>
+
+                <div className="speaker-card locked speaker-deck-card" data-speaker-idx="4">
+                  <div className="lock-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <rect x="4" y="10" width="16" height="10" rx="2"/>
+                      <path d="M8 10V7a4 4 0 018 0v3"/>
+                    </svg>
+                  </div>
+                  <h3>Mystery Speaker</h3>
+                  <p>Reveal dropping soon</p>
+                </div>
+
+                <div className="speaker-card locked speaker-deck-card" data-speaker-idx="5">
+                  <div className="lock-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <rect x="4" y="10" width="16" height="10" rx="2"/>
+                      <path d="M8 10V7a4 4 0 018 0v3"/>
+                    </svg>
+                  </div>
+                  <h3>Mystery Speaker</h3>
+                  <p>Reveal dropping soon</p>
+                </div>
               </div>
-            </div>
-            <div className="speaker-card locked tilt reveal d4">
-              <div className="lock-icon">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <rect x="4" y="10" width="16" height="10" rx="2"/>
-                  <path d="M8 10V7a4 4 0 018 0v3"/>
-                </svg>
+
+              {/* Opposite-Side Rising/Exiting Content Details */}
+              <div className="speakers-details-layer" id="speakersDetailsLayer">
+                <div className="speaker-detail-pane" data-detail-idx="0" data-side="right">
+                  <span className="speaker-detail-count">Speaker 1 of 6</span>
+                  <h3>Swaroop</h3>
+                  <div className="speaker-detail-role">Keynote · Founder &amp; CEO</div>
+                  <p>Building from zero to one — candid lessons on product conviction, early pivots, and turning late-night prototypes into enduring companies.</p>
+                  <Link href="/register" className="speaker-detail-link">Reserve a Seat →</Link>
+                </div>
+
+                <div className="speaker-detail-pane" data-detail-idx="1" data-side="left">
+                  <span className="speaker-detail-count">Speaker 2 of 6</span>
+                  <h3>Nihar</h3>
+                  <div className="speaker-detail-role">Innovation Leader</div>
+                  <p>Engineering-first thinking at scale — how systems mindset, curiosity, and rapid experimentation unlock breakthroughs across AI and modern tech.</p>
+                  <Link href="/register" className="speaker-detail-link">Reserve a Seat →</Link>
+                </div>
+
+                <div className="speaker-detail-pane" data-detail-idx="2" data-side="right">
+                  <span className="speaker-detail-count">Speaker 3 of 6</span>
+                  <h3>Mystery Guest</h3>
+                  <div className="speaker-detail-role">Author &amp; Podcaster</div>
+                  <p>Stories from behind the mic — navigating creative risk, unconventional career paths, and crafting ideas that travel far beyond campus walls.</p>
+                  <Link href="/register" className="speaker-detail-link">Reserve a Seat →</Link>
+                </div>
+
+                <div className="speaker-detail-pane" data-detail-idx="3" data-side="left">
+                  <span className="speaker-detail-count">Speaker 4 of 6</span>
+                  <h3>Mystery Speaker</h3>
+                  <div className="speaker-detail-role">Confirmed · Reveal Soon</div>
+                  <p>A specialist pushing boundaries in design, product, or deep tech — full keynote profile and session topic dropping shortly.</p>
+                  <Link href="/register" className="speaker-detail-link">Get Notified →</Link>
+                </div>
+
+                <div className="speaker-detail-pane" data-detail-idx="4" data-side="right">
+                  <span className="speaker-detail-count">Speaker 5 of 6</span>
+                  <h3>Mystery Speaker</h3>
+                  <div className="speaker-detail-role">Confirmed · Reveal Soon</div>
+                  <p>Another builder taking the InspireX Season 2 stage for unscripted conversation and live student Q&amp;A. Reveal unlocking soon.</p>
+                  <Link href="/register" className="speaker-detail-link">Get Notified →</Link>
+                </div>
+
+                <div className="speaker-detail-pane" data-detail-idx="5" data-side="left">
+                  <span className="speaker-detail-count">Speaker 6 of 6</span>
+                  <h3>Mystery Speaker</h3>
+                  <div className="speaker-detail-role">Closing Keynote · Reveal Soon</div>
+                  <p>Closing out Season 2 with bold perspective on what comes next — full speaker announcement coming soon.</p>
+                  <Link href="/register" className="speaker-detail-link">Secure Your Pass →</Link>
+                </div>
               </div>
-              <h3>Mystery Speaker</h3>
-              <p>Reveal dropping soon</p>
-            </div>
-            <div className="speaker-card locked tilt reveal d5">
-              <div className="lock-icon">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <rect x="4" y="10" width="16" height="10" rx="2"/>
-                  <path d="M8 10V7a4 4 0 018 0v3"/>
-                </svg>
-              </div>
-              <h3>Mystery Speaker</h3>
-              <p>Reveal dropping soon</p>
-            </div>
-            <div className="speaker-card locked tilt reveal d6">
-              <div className="lock-icon">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <rect x="4" y="10" width="16" height="10" rx="2"/>
-                  <path d="M8 10V7a4 4 0 018 0v3"/>
-                </svg>
-              </div>
-              <h3>Mystery Speaker</h3>
-              <p>Reveal dropping soon</p>
             </div>
           </div>
         </div>
@@ -203,21 +267,138 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ============ TEAM ============ */}
-      <section className="team" id="team">
-        <div className="wrap">
-          <div className="section-head reveal">
-            <div>
-              <div className="eyebrow">Behind It</div>
-              <h2>The Team</h2>
+      {/* ============ REGISTER CTA ============ */}
+      <section className="reg-cta" id="register">
+        <div className="reg-cta-sticky" id="regCtaSticky">
+          <div className="reg-bg-clock-watermark" id="regBgClockWatermark" aria-hidden="true">00-00-0000</div>
+
+          <div className="wrap">
+            <div className="reveal">
+              <div className="reg-ticket-wrap">
+                <div className="reg-ticket" role="region" aria-label="InspireX Season 2 Event Pass">
+                  {/* Animated gradient + anticlockwise Connect Club logo background inside the ticket */}
+                  <div className="reg-bg-stage" aria-hidden="true">
+                    <img
+                      src="/connectclub-logo.png"
+                      alt=""
+                      className="reg-expand-circle"
+                      id="regExpandCircle"
+                    />
+                  </div>
+
+                  <div className="reg-ticket-main">
+                    {/* Left metadata column matching editorial ticket layout */}
+                    <div className="reg-ticket-info">
+                      <div className="reg-ticket-brand">
+                        <img src="/connectclub-logo.png" alt="Connect Club" className="reg-ticket-club-mark" />
+                        <span>CONNECT CLUB &bull; S02</span>
+                      </div>
+
+                      <div className="reg-ticket-schedule">
+                        {/* Scroll-driven analog clock + rolling date counter settling on 14-03-2027 */}
+                        <div className="reg-clock-bar" id="regClockBar" aria-label="Event date 14-03-2027">
+                          <div className="reg-analog-clock" aria-hidden="true">
+                            <svg viewBox="0 0 64 64" fill="none">
+                              <circle cx="32" cy="32" r="28" stroke="#ffffff" strokeOpacity="0.38" strokeWidth="2" />
+                              <circle cx="32" cy="32" r="22" stroke="#80f0ff" strokeOpacity="0.45" strokeWidth="1.2" strokeDasharray="2 4" />
+                              <line id="regClockHourHand" x1="32" y1="32" x2="32" y2="17" stroke="#ffffff" strokeWidth="2.8" strokeLinecap="round" />
+                              <line id="regClockMinHand" x1="32" y1="32" x2="32" y2="11" stroke="#80f0ff" strokeWidth="2" strokeLinecap="round" />
+                              <circle cx="32" cy="32" r="3" fill="#ffffff" />
+                            </svg>
+                          </div>
+                          <div className="reg-odometer" id="regOdometer">
+                            <span className="reg-odo-digit" data-target="1" data-cycles="1"></span>
+                            <span className="reg-odo-digit" data-target="4" data-cycles="2"></span>
+                            <span className="reg-odo-sep">-</span>
+                            <span className="reg-odo-digit" data-target="0" data-cycles="2"></span>
+                            <span className="reg-odo-digit" data-target="3" data-cycles="3"></span>
+                            <span className="reg-odo-sep">-</span>
+                            <span className="reg-odo-digit" data-target="2" data-cycles="1"></span>
+                            <span className="reg-odo-digit" data-target="0" data-cycles="2"></span>
+                            <span className="reg-odo-digit" data-target="2" data-cycles="3"></span>
+                            <span className="reg-odo-digit" data-target="7" data-cycles="4"></span>
+                          </div>
+                        </div>
+
+                        <div className="reg-ticket-time">09:30 &ndash; 17:00 IST</div>
+
+                        <div className="reg-ticket-venue">
+                          <strong>VARDHAMAN COLLEGE</strong>
+                          <span>SHAMSHABAD, HYDERABAD</span>
+                          <span>OPEN TO ALL STUDENTS</span>
+                        </div>
+                      </div>
+
+                      <div className="reg-ticket-meta-foot">
+                        <span className="reg-ticket-badge">FREE PASS</span>
+                        <span className="reg-ticket-domain">connectclub.in</span>
+                      </div>
+                    </div>
+
+                    {/* Right focal stage with headline & CTA */}
+                    <div className="reg-ticket-stage">
+                      <div className="reg-ticket-copy">
+                        <div className="reg-ticket-eyebrow">SECURE YOUR SPOT &bull; ADMIT ONE</div>
+                        <h2>Ready to Join the <span>Movement?</span></h2>
+                        <p>Takes under a minute. Get an instant confirmation with your entry pass — seats are limited.</p>
+                        <Link href="/register" className="btn btn-primary reg-cta-action">
+                          Register Now — It's Free
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Perforated tear divider aligned with top/bottom circular mask notches */}
+                  <div className="reg-ticket-divider" aria-hidden="true">
+                    <span className="reg-ticket-perf-line"></span>
+                  </div>
+
+                  {/* Right tear-off stub with vertical crisp white barcode */}
+                  <div className="reg-ticket-stub" aria-hidden="true">
+                    <div className="reg-ticket-barcode">
+                      <svg viewBox="0 0 92 260" preserveAspectRatio="none">
+                        <rect x="6" y="0" width="80" height="4" fill="#ffffff" />
+                        <rect x="6" y="7" width="80" height="2" fill="#ffffff" />
+                        <rect x="6" y="13" width="80" height="6" fill="#ffffff" />
+                        <rect x="6" y="22" width="80" height="2" fill="#ffffff" />
+                        <rect x="6" y="27" width="80" height="5" fill="#ffffff" />
+                        <rect x="6" y="36" width="80" height="3" fill="#ffffff" />
+                        <rect x="6" y="42" width="80" height="7" fill="#ffffff" />
+                        <rect x="6" y="53" width="80" height="2" fill="#ffffff" />
+                        <rect x="6" y="58" width="80" height="4" fill="#ffffff" />
+                        <rect x="6" y="65" width="80" height="2" fill="#ffffff" />
+                        <rect x="6" y="71" width="80" height="8" fill="#ffffff" />
+                        <rect x="6" y="83" width="80" height="3" fill="#ffffff" />
+                        <rect x="6" y="89" width="80" height="2" fill="#ffffff" />
+                        <rect x="6" y="95" width="80" height="5" fill="#ffffff" />
+                        <rect x="6" y="103" width="80" height="3" fill="#ffffff" />
+                        <rect x="6" y="109" width="80" height="6" fill="#ffffff" />
+                        <rect x="6" y="119" width="80" height="2" fill="#ffffff" />
+                        <rect x="6" y="124" width="80" height="4" fill="#ffffff" />
+                        <rect x="6" y="132" width="80" height="7" fill="#ffffff" />
+                        <rect x="6" y="143" width="80" height="2" fill="#ffffff" />
+                        <rect x="6" y="148" width="80" height="5" fill="#ffffff" />
+                        <rect x="6" y="157" width="80" height="3" fill="#ffffff" />
+                        <rect x="6" y="164" width="80" height="6" fill="#ffffff" />
+                        <rect x="6" y="173" width="80" height="2" fill="#ffffff" />
+                        <rect x="6" y="179" width="80" height="4" fill="#ffffff" />
+                        <rect x="6" y="187" width="80" height="7" fill="#ffffff" />
+                        <rect x="6" y="198" width="80" height="2" fill="#ffffff" />
+                        <rect x="6" y="203" width="80" height="5" fill="#ffffff" />
+                        <rect x="6" y="212" width="80" height="3" fill="#ffffff" />
+                        <rect x="6" y="219" width="80" height="6" fill="#ffffff" />
+                        <rect x="6" y="229" width="80" height="2" fill="#ffffff" />
+                        <rect x="6" y="235" width="80" height="4" fill="#ffffff" />
+                        <rect x="6" y="243" width="80" height="7" fill="#ffffff" />
+                        <rect x="6" y="254" width="80" height="4" fill="#ffffff" />
+                      </svg>
+                    </div>
+                    <span className="reg-ticket-serial">IX2 &bull; 140327</span>
+                  </div>
+                </div>
+              </div>
             </div>
-            <p className="section-sub">The Connect Club organisers making Season 2 happen.</p>
-          </div>
-          <div className="team-grid">
-            <div className="team-card reveal d1"><div className="team-avatar">EV</div><h4>Name Surname</h4><p>Event Director</p></div>
-            <div className="team-card reveal d2"><div className="team-avatar">PL</div><h4>Name Surname</h4><p>Program Lead</p></div>
-            <div className="team-card reveal d3"><div className="team-avatar">DL</div><h4>Name Surname</h4><p>Design Lead</p></div>
-            <div className="team-card reveal d4"><div className="team-avatar">OL</div><h4>Name Surname</h4><p>Outreach Lead</p></div>
           </div>
         </div>
       </section>
@@ -308,35 +489,6 @@ export default function Home() {
               <button className="faq-q">Can I attend if I'm from a different college?<span className="plus"></span></button>
               <div className="faq-a"><p>Yes — InspireX is open to students from all institutions. Bring your student ID and your confirmation email on the day.</p></div>
             </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ============ REGISTER CTA ============ */}
-      <section className="reg-cta" id="register">
-        <div className="wrap">
-          <div className="reveal">
-            <div className="eyebrow" style={{ justifyContent: "center" }}>Secure Your Spot</div>
-            <h2>Ready to Join the <span>Movement?</span></h2>
-            <p>Takes under a minute. You'll get a confirmation with your entry pass. Seats are limited — don't miss out.</p>
-            <div className="reg-cta-pills">
-              <span className="reg-cta-pill">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
-                13 September 2026
-              </span>
-              <span className="reg-cta-pill">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2C8 2 5 5.5 5 9.5 5 15 12 22 12 22s7-7 7-12.5C19 5.5 16 2 12 2z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
-                Vardhaman College, Hyderabad
-              </span>
-              <span className="reg-cta-pill">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                Open to All Students
-              </span>
-            </div>
-            <Link href="/register" className="btn btn-primary">
-              Register Now — It's Free
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-            </Link>
           </div>
         </div>
       </section>

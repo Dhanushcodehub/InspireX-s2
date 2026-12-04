@@ -5,6 +5,65 @@ import InspireVideo from '../components/InspireVideo';
 import InspirexWordmark from '../components/InspirexWordmark';
 import '../index.css';
 
+const SCHEDULE_ITEMS = [
+  {
+    index: '01 / 07',
+    time: '08:00 AM',
+    title: 'Registration & Check-in',
+    desc: 'Badge pickup, welcome kits, seating.',
+    side: 'top',
+    accent: 'cyan',
+  },
+  {
+    index: '02 / 07',
+    time: '09:00 AM',
+    title: 'Opening Ceremony',
+    desc: 'Welcome address from Connect Club leadership.',
+    side: 'bottom',
+    accent: 'cobalt',
+  },
+  {
+    index: '03 / 07',
+    time: '09:30 AM',
+    title: 'Keynote Session I',
+    desc: 'Opening talk from a confirmed speaker.',
+    side: 'top',
+    accent: 'cyan',
+  },
+  {
+    index: '04 / 07',
+    time: '11:00 AM',
+    title: 'Fireside Chat',
+    desc: 'Open Q&A, moderated conversation.',
+    side: 'bottom',
+    accent: 'cobalt',
+  },
+  {
+    index: '05 / 07',
+    time: '01:00 PM',
+    title: 'Networking Lunch',
+    desc: 'Informal mixing between attendees and speakers.',
+    side: 'top',
+    accent: 'cyan',
+  },
+  {
+    index: '06 / 07',
+    time: '02:30 PM',
+    title: 'Keynote Session II',
+    desc: 'Afternoon headline talk.',
+    side: 'bottom',
+    accent: 'cobalt',
+  },
+  {
+    index: '07 / 07',
+    time: '04:30 PM',
+    title: 'Closing & Group Photo',
+    desc: 'Wrap-up remarks and the official InspireX S2 photo.',
+    side: 'top',
+    accent: 'cyan',
+  },
+];
+
 export default function Home() {
   return (
     <>
@@ -13,6 +72,19 @@ export default function Home() {
         <div className="hero-sticky">
           <canvas id="heroCanvas"></canvas>
           <div className="hero-space-nebula" aria-hidden="true"></div>
+          <div className="hero-planets" aria-hidden="true">
+            <div className="hero-planet hero-planet-1" id="heroPlanet1">
+              <div className="planet-body"></div>
+            </div>
+            <div className="hero-planet hero-planet-2" id="heroPlanet2">
+              <div className="planet-ring planet-ring--back"></div>
+              <div className="planet-body"></div>
+              <div className="planet-ring planet-ring--front"></div>
+            </div>
+            <div className="hero-planet hero-planet-3" id="heroPlanet3">
+              <div className="planet-body"></div>
+            </div>
+          </div>
           <div className="hero-vignette"></div>
           <div className="hero-orb hero-orb-1"></div>
           <div className="hero-orb hero-orb-2"></div>
@@ -21,14 +93,36 @@ export default function Home() {
           {/* Centered title — stays visible while Earth rises into center */}
           <div className="wrap hero-center-content" id="heroContentWrap">
             <div className="hero-content">
+              <div className="hero-eyebrow-row">
+                <span className="powered-pill">
+                  <span className="pulse-dot" aria-hidden="true"></span>
+                  Connect Club &middot; <b>Season 02</b>
+                </span>
+              </div>
               <h1>
-                <div className="line"><span>Ignite Your</span></div>
-                <div className="line">
+                <div className="line hero-wordmark-line">
                   <span className="hero-wordmark-span">
                     <InspirexWordmark idPrefix="hero" className="hero-wordmark-svg" />
                   </span>
                 </div>
               </h1>
+              <p className="hero-tagline">
+                Vardhaman College&rsquo;s flagship speaker &amp; builder summit &mdash; one full day of founders, creators, and honest conversations.
+              </p>
+              <div className="info-pills">
+                <span className="info-pill">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                  14 March 2027
+                </span>
+                <span className="info-pill">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2C8 2 5 5.5 5 9.5 5 15 12 22 12 22s7-7 7-12.5C19 5.5 16 2 12 2z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+                  Vardhaman College, Hyd
+                </span>
+                <span className="info-pill">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                  Free Student Pass
+                </span>
+              </div>
               <div className="hero-scroll-cta-wrap" id="heroScrollCtaWrap">
                 <Link href="/register" className="nav-cta hero-scroll-cta" id="heroRegisterBtn">
                   Register Now
@@ -247,22 +341,49 @@ export default function Home() {
 
       {/* ============ SCHEDULE ============ */}
       <section className="schedule" id="schedule">
-        <div className="wrap">
-          <div className="section-head reveal">
-            <div>
-              <div className="eyebrow">Run of Show</div>
-              <h2>Event Schedule</h2>
+        <div className="schedule-sticky" id="scheduleSticky">
+          <div className="wrap schedule-inner">
+            <div className="schedule-kicker">04 &mdash; EVENT TIMELINE</div>
+
+            <div className="schedule-stage">
+              <div className="schedule-rail-intro">
+                <h2>
+                  THE RUN
+                  <br />
+                  OF SHOW<span>.</span>
+                </h2>
+                <div className="schedule-meta-line">
+                  14 MAR 2027 &middot; 08:00 AM &ndash; 05:30 PM &middot; VCE
+                </div>
+                <p className="schedule-rail-desc">
+                  Seven sessions across one day. Keep scrolling — the track travels, the rule draws, and each milestone lands as it comes into view.
+                </p>
+              </div>
+
+              <div className="schedule-track-viewport" id="scheduleTrackViewport">
+                <div className="schedule-track" id="scheduleTrack">
+                  <div className="schedule-rule" aria-hidden="true">
+                    <div className="schedule-rule-fill" id="scheduleRuleFill"></div>
+                  </div>
+
+                  {SCHEDULE_ITEMS.map((item) => (
+                    <article
+                      key={item.index}
+                      className={`sch-milestone sch-milestone--${item.side} sch-milestone--${item.accent}`}
+                    >
+                      <span className="sch-dot" aria-hidden="true"></span>
+                      <span className="sch-stem" aria-hidden="true"></span>
+                      <div className="sch-card">
+                        <div className="sch-time">{item.time}</div>
+                        <h4>{item.title}</h4>
+                        <p>{item.desc}</p>
+                        <div className="sch-index">{item.index}</div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </div>
             </div>
-            <p className="section-sub">One day, tightly paced — placeholder times, lock in the real agenda once it's finalised.</p>
-          </div>
-          <div className="timeline">
-            <div className="t-item reveal-left d1"><div className="t-time">08:00 AM</div><div className="t-dot"></div><div className="t-content"><h4>Registration &amp; Check-in</h4><p>Badge pickup, welcome kits, seating.</p></div></div>
-            <div className="t-item reveal-left d2"><div className="t-time">09:00 AM</div><div className="t-dot"></div><div className="t-content"><h4>Opening Ceremony</h4><p>Welcome address from Connect Club leadership.</p></div></div>
-            <div className="t-item reveal-left d3"><div className="t-time">09:30 AM</div><div className="t-dot"></div><div className="t-content"><h4>Keynote Session I</h4><p>Opening talk from a confirmed speaker.</p></div></div>
-            <div className="t-item reveal-left d4"><div className="t-time">11:00 AM</div><div className="t-dot"></div><div className="t-content"><h4>Fireside Chat</h4><p>Open Q&amp;A, moderated conversation.</p></div></div>
-            <div className="t-item reveal-left d5"><div className="t-time">01:00 PM</div><div className="t-dot"></div><div className="t-content"><h4>Networking Lunch</h4><p>Informal mixing between attendees and speakers.</p></div></div>
-            <div className="t-item reveal-left d6"><div className="t-time">02:30 PM</div><div className="t-dot"></div><div className="t-content"><h4>Keynote Session II</h4><p>Afternoon headline talk.</p></div></div>
-            <div className="t-item reveal-left" style={{ transitionDelay: "0.56s" }}><div className="t-time">04:30 PM</div><div className="t-dot"></div><div className="t-content"><h4>Closing &amp; Group Photo</h4><p>Wrap-up remarks and the official InspireX S2 photo.</p></div></div>
           </div>
         </div>
       </section>

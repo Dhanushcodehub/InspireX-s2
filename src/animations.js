@@ -92,7 +92,13 @@ export function initAnimations() {
     loaderEl.setAttribute('aria-label', 'Loading InspireX Season 2');
     loaderEl.innerHTML = `
       <canvas id="loaderCanvas"></canvas>
+      <div class="loader-orbit-ring" id="loaderOrbitRing" aria-hidden="true"></div>
       <div class="loader-content">
+        <div class="loader-club-slot" aria-hidden="true">
+          <div class="loader-club-mover" id="loaderClubMover">
+            <img src="/connectclub-logo.png" class="loader-club-logo" alt="" />
+          </div>
+        </div>
         <div class="loader-pre">Connect Club Presents</div>
         <div class="loader-letters" id="loaderLetters"></div>
         <div class="loader-sub" id="loaderSub">SEASON &nbsp;2</div>
@@ -122,9 +128,9 @@ export function initAnimations() {
       wordSvg.setAttribute('class', 'loader-wordmark-svg');
       wordSvg.setAttribute('aria-hidden', 'true');
 
-      function make3DGlyph(d, fillRule, delayMs) {
+      function make3DGlyph(d, fillRule, extraClass, delayMs) {
         var grp = document.createElementNS(SVG_NS, 'g');
-        grp.setAttribute('class', 'loader-glyph');
+        grp.setAttribute('class', 'loader-glyph ' + extraClass);
         grp.style.animationDelay = delayMs + 'ms';
 
         INSPIREX_EXTRUSION_LAYERS.forEach(function (layer) {
@@ -144,29 +150,29 @@ export function initAnimations() {
         return grp;
       }
 
-      wordSvg.appendChild(make3DGlyph(INSPIREX_BAR, null, 140));
+      wordSvg.appendChild(make3DGlyph(INSPIREX_BAR, null, 'loader-glyph--bar', 3250));
       INSPIREX_GLYPHS.forEach(function (glyph, idx) {
-        wordSvg.appendChild(make3DGlyph(glyph.d, glyph.fillRule, idx * 80 + 180));
+        wordSvg.appendChild(make3DGlyph(glyph.d, glyph.fillRule, 'loader-glyph--letter', idx * 65 + 3350));
       });
       lettersEl.appendChild(wordSvg);
     }
 
-    /* Phase 2 — subtitle */
+    /* Phase 2 — subtitle after 3D wordmark pops in */
     setTimeout(function () {
       var sub = document.getElementById('loaderSub');
       if (sub) sub.classList.add('visible');
-    }, 950);
+    }, 3950);
 
     /* Phase 3 — tagline */
     setTimeout(function () {
       var tag = document.getElementById('loaderTagline');
       if (tag) tag.classList.add('visible');
-    }, 1320);
+    }, 4200);
 
-    /* Phase 4 — split curtains & morph INSPIRE X 1:1 onto hero INSPIRE X span */
+    /* Phase 4 — split curtains & morph INSPIREX 1:1 onto hero span */
     setTimeout(function () {
       var lEl = document.getElementById('loaderLetters');
-      var targetSpan = document.querySelector('.hero h1 .line:nth-child(2) span');
+      var targetSpan = document.querySelector('.hero-wordmark-span');
       if (lEl && targetSpan) {
         var fromRect = lEl.getBoundingClientRect();
         var toRect = targetSpan.getBoundingClientRect();
@@ -182,11 +188,8 @@ export function initAnimations() {
 
       loader.classList.add('splitting');
 
-      // Reveal "Ignite Your" line rising from below as curtains split
-      var line1 = document.querySelector('.hero h1 .line:nth-child(1) span');
-      setTimeout(function () {
-        if (line1) line1.classList.add('hero-show');
-      }, 220);
+      // Reveal hero eyebrow, "Ignite Your", tagline & info pills smoothly as curtains split
+      if (typeof window.revealHeroText === 'function') window.revealHeroText();
 
       // Exact handoff when #loaderLetters lands on top of hero "Inspire X"
       setTimeout(function () {
@@ -197,9 +200,8 @@ export function initAnimations() {
       setTimeout(function () {
         loader.style.display = 'none';
         document.body.style.overflow = '';
-        if (typeof window.revealHeroText === 'function') window.revealHeroText();
       }, 1080);
-    }, 2450);
+    }, 4850);
   } else if (isHome && !loader) {
     // Loader already dismissed — just reveal hero text
     setTimeout(function () {
@@ -212,13 +214,12 @@ export function initAnimations() {
   ==================================================== */
   window.revealHeroText = function () {
     var seq = [
-      { sel: '.hero-eyebrow-row',                 delay: 0   },
-      { sel: '.hero h1 .line:nth-child(1) span',  delay: 120 },
-      { sel: '.hero-season',                       delay: 500 },
-      { sel: '.hero-tagline',                      delay: 660 },
-      { sel: '.info-pills',                        delay: 820 },
-      { sel: '.hero-actions',                      delay: 960 },
-      { sel: '.countdown',                         delay: 1100 }
+      { sel: '.hero-eyebrow-row',                 delay: 160 },
+      { sel: '.hero-season',                       delay: 360 },
+      { sel: '.hero-tagline',                      delay: 440 },
+      { sel: '.info-pills',                        delay: 580 },
+      { sel: '.hero-actions',                      delay: 720 },
+      { sel: '.countdown',                         delay: 860 }
     ];
     seq.forEach(function (item) {
       var el = document.querySelector(item.sel);
@@ -560,50 +561,85 @@ export function initAnimations() {
   }
 
   /* ====================================================
-     TIMELINE SCROLL ANIMATION
+     HORIZONTAL SCROLL-DRIVEN TIMELINE (THE RUN OF SHOW)
   ==================================================== */
-  var timeline = document.querySelector('.timeline');
-  if (timeline) {
-    // Create the progress line element if not already present
-    var progressLine = timeline.querySelector('.timeline-progress');
-    if (!progressLine) {
-      progressLine = document.createElement('div');
-      progressLine.className = 'timeline-progress';
-      timeline.appendChild(progressLine);
+  (function () {
+    var scheduleSec = document.getElementById('schedule');
+    var trackViewport = document.getElementById('scheduleTrackViewport');
+    var trackEl = document.getElementById('scheduleTrack');
+    var ruleFill = document.getElementById('scheduleRuleFill');
+    if (!scheduleSec || !trackViewport || !trackEl) return;
+
+    var milestones = Array.from(trackEl.querySelectorAll('.sch-milestone'));
+    var schTarget = 0;
+    var schCurrent = 0;
+    var schRaf = null;
+
+    function clampS(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
+
+    function updateScheduleTarget() {
+      var rect = scheduleSec.getBoundingClientRect();
+      var vh = window.innerHeight || document.documentElement.clientHeight || 900;
+      var maxScroll = Math.max(1, scheduleSec.offsetHeight - vh);
+      schTarget = clampS(-rect.top / maxScroll);
+      if (!schRaf) schRaf = requestAnimationFrame(tickSchedule);
     }
 
-    var tItems = document.querySelectorAll('.t-item');
+    function applyScheduleFrame() {
+      var p = schCurrent;
+      var vpW = trackViewport.clientWidth || 720;
+      var maxTrackX = Math.max(0, trackEl.scrollWidth - vpW + 40);
+      var curX = p * maxTrackX;
 
-    function updateTimeline() {
-      var rect = timeline.getBoundingClientRect();
-      var windowHeight = window.innerHeight;
-      var progress = 0;
-      var timelineStart = rect.top - (windowHeight * 0.6);
-      var timelineHeight = rect.height;
+      trackEl.style.transform = 'translate3d(-' + curX.toFixed(2) + 'px, 0, 0)';
 
-      if (timelineStart < 0) {
-        progress = Math.abs(timelineStart) / timelineHeight;
-        progress = Math.max(0, Math.min(1, progress));
+      var firstDot = milestones[0] ? milestones[0].offsetLeft + 18 : 60;
+      var lastDot = milestones.length
+        ? milestones[milestones.length - 1].offsetLeft + 18
+        : trackEl.scrollWidth;
+      var startRulePx = Math.max(firstDot + 32, Math.min(vpW * 0.54, lastDot));
+      var endRulePx = Math.max(startRulePx, lastDot + 90);
+      var ruleTipPx = startRulePx + p * (endRulePx - startRulePx);
+
+      if (ruleFill) {
+        ruleFill.style.width = ruleTipPx.toFixed(2) + 'px';
       }
 
-      progressLine.style.height = (progress * 100) + '%';
-
-      tItems.forEach(function(item) {
-        var dot = item.querySelector('.t-dot');
-        var content = item.querySelector('.t-content');
-        if (!dot || !content) return;
-        var itemRect = item.getBoundingClientRect();
-        if (itemRect.top < windowHeight * 0.6) {
-          dot.classList.add('active');
-          content.classList.add('active');
-        }
+      milestones.forEach(function (ms) {
+        var dotX = ms.offsetLeft + 18;
+        ms.classList.toggle('is-landed', reduceMotion || dotX <= ruleTipPx + 12);
       });
     }
 
-    window.addEventListener('scroll', updateTimeline, { passive: true });
-    window.addEventListener('resize', updateTimeline, { passive: true });
-    setTimeout(updateTimeline, 200);
-  }
+    function tickSchedule() {
+      if (signal.aborted) {
+        schRaf = null;
+        return;
+      }
+      if (reduceMotion) {
+        schCurrent = schTarget;
+        applyScheduleFrame();
+        schRaf = null;
+        return;
+      }
+
+      schCurrent += (schTarget - schCurrent) * 0.14;
+      applyScheduleFrame();
+
+      if (Math.abs(schTarget - schCurrent) > 0.0008) {
+        schRaf = requestAnimationFrame(tickSchedule);
+      } else {
+        schCurrent = schTarget;
+        applyScheduleFrame();
+        schRaf = null;
+      }
+    }
+
+    window.addEventListener('scroll', updateScheduleTarget, { passive: true, signal: signal });
+    window.addEventListener('resize', updateScheduleTarget, { passive: true, signal: signal });
+    updateScheduleTarget();
+    applyScheduleFrame();
+  })();
 
   /* ====================================================
      3D GLOWING EARTH & SCROLL FRAME-BY-FRAME ANIMATION
@@ -666,6 +702,9 @@ export function initAnimations() {
   var heroScrollCtaWrap = document.getElementById('heroScrollCtaWrap');
   var rimFlareEl = document.getElementById('earthRimFlare');
   var earthContainer = document.getElementById('earth-canvas-container');
+  var heroPlanet1 = document.getElementById('heroPlanet1');
+  var heroPlanet2 = document.getElementById('heroPlanet2');
+  var heroPlanet3 = document.getElementById('heroPlanet3');
 
   function updateHeroScrollTarget() {
     if (!heroSection) return;
@@ -847,16 +886,42 @@ export function initAnimations() {
       // Rise finishes cleanly at 74% scroll and holds the centered full sphere through 100%
       var rise = easeInOutCubic(clamp01(p / 0.74));
       var isSmall = window.innerWidth <= 640;
-      var startY = isSmall ? 46 : 50;
-      var endY = isSmall ? 4 : 4;
+      var startY = isSmall ? 34 : 50;
+      var endY = isSmall ? 6 : 4;
       var curY = startY + (endY - startY) * rise;
-      var startScale = isSmall ? 1.14 : 1.18;
-      var endScale = 0.98;
+      var startScale = isSmall ? 1.22 : 1.18;
+      var endScale = isSmall ? 1.02 : 0.98;
       var curScale = startScale + (endScale - startScale) * rise;
 
       if (globeAnchor) {
         globeAnchor.style.transform =
           'translate3d(-50%, calc(-50% + ' + curY.toFixed(3) + 'vh), 0) scale(' + curScale.toFixed(4) + ')';
+      }
+
+      // Parallax scroll choreography for distant background planets
+      if (heroPlanet1) {
+        var p1X = -(p * (isSmall ? 26 : 56));
+        var p1Y = -(p * (isSmall ? 65 : 120));
+        var p1S = 1 - p * 0.24;
+        heroPlanet1.style.transform =
+          'translate3d(' + p1X.toFixed(2) + 'px, ' + p1Y.toFixed(2) + 'px, 0) scale(' + p1S.toFixed(4) + ') rotate(' + (p * 32).toFixed(2) + 'deg)';
+        heroPlanet1.style.opacity = (0.94 - p * 0.36).toFixed(3);
+      }
+      if (heroPlanet2) {
+        var p2X = p * (isSmall ? 34 : 74);
+        var p2Y = -(p * (isSmall ? 78 : 138));
+        var p2S = 1 + p * 0.14;
+        heroPlanet2.style.transform =
+          'translate3d(' + p2X.toFixed(2) + 'px, ' + p2Y.toFixed(2) + 'px, 0) scale(' + p2S.toFixed(4) + ') rotate(' + (-p * 20).toFixed(2) + 'deg)';
+        heroPlanet2.style.opacity = (0.95 - p * 0.32).toFixed(3);
+      }
+      if (heroPlanet3) {
+        var p3X = p * (isSmall ? 46 : 96);
+        var p3Y = -(p * (isSmall ? 52 : 84));
+        var p3S = 1 - p * 0.18;
+        heroPlanet3.style.transform =
+          'translate3d(' + p3X.toFixed(2) + 'px, ' + p3Y.toFixed(2) + 'px, 0) scale(' + p3S.toFixed(4) + ')';
+        heroPlanet3.style.opacity = (0.88 - p * 0.34).toFixed(3);
       }
 
       // Sweep the glowing rim flare clockwise around the circular edge as you scroll
@@ -865,9 +930,9 @@ export function initAnimations() {
         rimFlareEl.style.transform = 'rotate(' + flareDeg.toFixed(2) + 'deg)';
       }
 
-      // Keep "Ignite Your / InspireX" present throughout the globe rise until the hero scrolls away
+      // Keep hero text block present throughout the globe rise until the hero scrolls away
       if (heroContentWrap) {
-        var titleShiftVh = rise * (isSmall ? 13 : 17);
+        var titleShiftVh = rise * (isSmall ? 7 : 12);
         heroContentWrap.style.opacity = '1';
         heroContentWrap.style.transform = 'translate3d(0, ' + titleShiftVh.toFixed(3) + 'vh, 0)';
       }

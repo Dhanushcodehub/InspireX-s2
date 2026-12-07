@@ -2,8 +2,8 @@
   position: relative;
   z-index: 2;
   min-height: clamp(700px, 88vh, 900px);
-  overflow: hidden;
-  background: transparent;
+  overflow: clip;
+  background: #05060b;
 }
 
 .brain-network-stage {

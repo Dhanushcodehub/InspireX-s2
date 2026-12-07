@@ -1,9 +1,4 @@
 import * as THREE from 'three';
-import {
-  INSPIREX_BAR,
-  INSPIREX_GLYPHS,
-  INSPIREX_EXTRUSION_LAYERS,
-} from './components/InspirexWordmark';
 
 // Track the earth renderer and animation frames so we can destroy cleanly on route change
 let earthRenderer = null;
@@ -119,42 +114,14 @@ export function initAnimations() {
     document.body.style.overflow = 'hidden';
     document.body.classList.add('ix-loading');
 
-    /* Build 3D Devanagari-inspired SVG wordmark glyphs inside #loaderLetters */
+    /* Build InspireX Ahsing wordmark image inside #loaderLetters */
     var lettersEl = document.getElementById('loaderLetters');
     if (lettersEl && lettersEl.children.length === 0) {
-      var SVG_NS = 'http://www.w3.org/2000/svg';
-      var wordSvg = document.createElementNS(SVG_NS, 'svg');
-      wordSvg.setAttribute('viewBox', '0 0 640 165');
-      wordSvg.setAttribute('class', 'loader-wordmark-svg');
-      wordSvg.setAttribute('aria-hidden', 'true');
-
-      function make3DGlyph(d, fillRule, extraClass, delayMs) {
-        var grp = document.createElementNS(SVG_NS, 'g');
-        grp.setAttribute('class', 'loader-glyph ' + extraClass);
-        grp.style.animationDelay = delayMs + 'ms';
-
-        INSPIREX_EXTRUSION_LAYERS.forEach(function (layer) {
-          var back = document.createElementNS(SVG_NS, 'path');
-          back.setAttribute('d', d);
-          if (fillRule) back.setAttribute('fill-rule', fillRule);
-          back.setAttribute('transform', 'translate(' + layer.dx + ', ' + layer.dy + ')');
-          back.setAttribute('fill', layer.color);
-          grp.appendChild(back);
-        });
-
-        var face = document.createElementNS(SVG_NS, 'path');
-        face.setAttribute('d', d);
-        if (fillRule) face.setAttribute('fill-rule', fillRule);
-        face.setAttribute('fill', '#f7f9ff');
-        grp.appendChild(face);
-        return grp;
-      }
-
-      wordSvg.appendChild(make3DGlyph(INSPIREX_BAR, null, 'loader-glyph--bar', 3250));
-      INSPIREX_GLYPHS.forEach(function (glyph, idx) {
-        wordSvg.appendChild(make3DGlyph(glyph.d, glyph.fillRule, 'loader-glyph--letter', idx * 65 + 3350));
-      });
-      lettersEl.appendChild(wordSvg);
+      var wordImg = document.createElement('img');
+      wordImg.src = '/inspirex-wordmark.png';
+      wordImg.alt = 'InspireX';
+      wordImg.className = 'loader-wordmark-img';
+      lettersEl.appendChild(wordImg);
     }
 
     /* Phase 2 — subtitle after 3D wordmark pops in */
@@ -1163,6 +1130,7 @@ export function initAnimations() {
   (function () {
     var regSection = document.getElementById('register');
     var expandCircle = document.getElementById('regExpandCircle');
+    var spreadFill = document.getElementById('regSpreadFill');
     var expandRing = document.getElementById('regExpandRing');
     var centerHub = document.getElementById('regCenterHub');
     var bgWatermark = document.getElementById('regBgClockWatermark');
@@ -1217,6 +1185,23 @@ export function initAnimations() {
       expandCircle.style.transform =
         'translate(-50%, -50%) scale(' + logoScale.toFixed(4) + ') rotate(' + logoRot.toFixed(2) + 'deg)';
       expandCircle.style.opacity = (0.1 + hubIn * 0.05).toFixed(3);
+
+      // Spread vibrant radial cobalt/cyan color wash + shockwave ring + hub from top-center behind the ticket
+      if (spreadFill) {
+        var spreadScale = 0.04 + spread * 1.18;
+        spreadFill.style.transform = 'translate(-50%, -50%) scale(' + spreadScale.toFixed(4) + ')';
+        spreadFill.style.opacity = (0.16 + Math.sin(Math.min(1, spread) * Math.PI * 0.5) * 0.84).toFixed(3);
+      }
+      if (expandRing) {
+        var ringScale = 0.06 + spread * 1.25;
+        expandRing.style.transform = 'translate(-50%, -50%) scale(' + ringScale.toFixed(4) + ')';
+        expandRing.style.opacity = (hubIn * settleFade * 0.82).toFixed(3);
+      }
+      if (centerHub) {
+        var hubScale = 0.4 + hubIn * 0.65;
+        centerHub.style.transform = 'translate(-50%, -40%) scale(' + hubScale.toFixed(4) + ')';
+        centerHub.style.opacity = (hubIn * (0.28 + settleFade * 0.72)).toFixed(3);
+      }
 
       // Move rolling odometer digits and lock onto 14-03-2027 when scroll completes
       for (var i = 0; i < digitReels.length; i++) {
@@ -1847,6 +1832,79 @@ export function initAnimations() {
 
     window.addEventListener('scroll', onAboutScroll, { passive: true, signal: signal });
     window.addEventListener('resize', onAboutScroll, { passive: true, signal: signal });
+  })();
+
+  /* ====================================================
+     STICKY STACKING & CURTAIN REVEAL ACROSS ALL SECTIONS
+  ==================================================== */
+  (function () {
+    var stackSecs = Array.from(document.querySelectorAll('.ix-stack-sec'));
+    var stickyCards = Array.from(document.querySelectorAll('.ix-sticky-card, .reg-cta.ix-stack-sec'));
+    var footerCurtain = document.querySelector('.ix-train-curtain');
+    if (stackSecs.length === 0) return;
+
+    var stackRaf = null;
+
+    function computeStickyOffsets() {
+      var vh = window.innerHeight || document.documentElement.clientHeight || 900;
+      stickyCards.forEach(function (sec) {
+        var h = sec.offsetHeight || vh;
+        var topOffset = Math.min(0, vh - h);
+        sec.style.setProperty('--stack-top', topOffset.toFixed(1) + 'px');
+      });
+    }
+
+    function applyStackingFrame() {
+      stackRaf = null;
+      if (signal.aborted) return;
+      var vh = window.innerHeight || document.documentElement.clientHeight || 900;
+
+      for (var i = 0; i < stackSecs.length; i++) {
+        var sec = stackSecs[i];
+        var nextEl = i < stackSecs.length - 1 ? stackSecs[i + 1] : footerCurtain;
+
+        var coveredP = 0;
+        if (nextEl) {
+          var nextRect = nextEl.getBoundingClientRect();
+          coveredP = (vh - nextRect.top) / Math.max(1, vh);
+          if (coveredP < 0) coveredP = 0;
+          if (coveredP > 1) coveredP = 1;
+        }
+        sec.style.setProperty('--covered-p', coveredP.toFixed(3));
+
+        var rect = sec.getBoundingClientRect();
+        var curtainP = (vh - rect.top) / Math.max(1, vh * 0.55);
+        if (curtainP < 0) curtainP = 0;
+        if (curtainP > 1) curtainP = 1;
+        sec.style.setProperty('--curtain-p', curtainP.toFixed(3));
+      }
+    }
+
+    function onStackScroll() {
+      if (!stackRaf) stackRaf = requestAnimationFrame(applyStackingFrame);
+    }
+
+    function onStackResize() {
+      computeStickyOffsets();
+      onStackScroll();
+    }
+
+    computeStickyOffsets();
+    applyStackingFrame();
+    window.addEventListener('scroll', onStackScroll, { passive: true, signal: signal });
+    window.addEventListener('resize', onStackResize, { passive: true, signal: signal });
+    setTimeout(computeStickyOffsets, 450);
+
+    if (typeof ResizeObserver !== 'undefined') {
+      var stackRO = new ResizeObserver(function () {
+        if (!signal.aborted) {
+          computeStickyOffsets();
+          onStackScroll();
+        }
+      });
+      stickyCards.forEach(function (sec) { stackRO.observe(sec); });
+      signal.addEventListener('abort', function () { stackRO.disconnect(); });
+    }
   })();
 
 })();

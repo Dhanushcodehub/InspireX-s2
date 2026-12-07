@@ -155,7 +155,7 @@ export default function BrainNetwork() {
   }, []);
 
   return (
-    <section ref={sectionRef} className="brain-network-wrapper" aria-labelledby="brain-network-title">
+    <section ref={sectionRef} className="brain-network-wrapper ix-stack-sec ix-sticky-card" aria-labelledby="brain-network-title">
       <div className="brain-network-stage">
         <header className="brain-section-header">
           <div className="brain-kicker"><span></span>THE IDEA ENGINE</div>

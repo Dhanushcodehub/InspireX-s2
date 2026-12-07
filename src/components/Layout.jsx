@@ -130,11 +130,13 @@ export default function Layout({ children }) {
           {children}
         </main>
 
-        <TrainAnimation />
+        <div className="ix-train-curtain">
+          <TrainAnimation />
+        </div>
       </div>
 
       {/* Footer */}
-      <footer>
+      <footer className="ix-stack-footer">
         <div className="wrap">
           <div className="footer-top">
             <div className="footer-brand">

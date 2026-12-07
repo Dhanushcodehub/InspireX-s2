@@ -2,7 +2,6 @@ import React from 'react';
 import Link from 'next/link';
 import BrainNetwork from '../components/BrainNetwork';
 import InspireVideo from '../components/InspireVideo';
-import InspirexWordmark from '../components/InspirexWordmark';
 import '../index.css';
 
 const SCHEDULE_ITEMS = [
@@ -68,7 +67,7 @@ export default function Home() {
   return (
     <>
       {/* ============ HERO ============ */}
-      <section className="hero" id="home">
+      <section className="hero ix-stack-sec" id="home">
         <div className="hero-sticky">
           <canvas id="heroCanvas"></canvas>
           <div className="hero-space-nebula" aria-hidden="true"></div>
@@ -102,7 +101,7 @@ export default function Home() {
               <h1>
                 <div className="line hero-wordmark-line">
                   <span className="hero-wordmark-span">
-                    <InspirexWordmark idPrefix="hero" className="hero-wordmark-svg" />
+                    <img src="/inspirex-wordmark.png" alt="InspireX" className="hero-wordmark-img" />
                   </span>
                 </div>
               </h1>
@@ -153,7 +152,7 @@ export default function Home() {
       <BrainNetwork />
 
       {/* ============ ABOUT ============ */}
-      <section className="about" id="about">
+      <section className="about ix-stack-sec ix-sticky-card" id="about">
         <div className="about-club-logo-wrap" aria-hidden="true">
           <img src="/connectclub-logo.png" id="aboutClubLogo" className="about-club-logo" alt="" />
         </div>
@@ -189,7 +188,7 @@ export default function Home() {
       </section>
 
       {/* ============ SPEAKERS ============ */}
-      <section className="speakers" id="speakers">
+      <section className="speakers ix-stack-sec" id="speakers">
         <div className="speakers-sticky" id="speakersSticky">
           {/* Connect Club emblem backdrop rotating clockwise on scroll */}
           <div className="speakers-dial-bg" aria-hidden="true">
@@ -340,7 +339,7 @@ export default function Home() {
       </section>
 
       {/* ============ SCHEDULE ============ */}
-      <section className="schedule" id="schedule">
+      <section className="schedule ix-stack-sec" id="schedule">
         <div className="schedule-sticky" id="scheduleSticky">
           <div className="wrap schedule-inner">
             <div className="schedule-kicker">04 &mdash; EVENT TIMELINE</div>
@@ -389,8 +388,17 @@ export default function Home() {
       </section>
 
       {/* ============ REGISTER CTA ============ */}
-      <section className="reg-cta" id="register">
+      <section className="reg-cta ix-stack-sec" id="register">
         <div className="reg-cta-sticky" id="regCtaSticky">
+          {/* Scroll-driven top-middle expanding color spread + luminous pulse ring */}
+          <div className="reg-outer-spread-stage" aria-hidden="true">
+            <div className="reg-spread-fill" id="regSpreadFill"></div>
+            <div className="reg-expand-ring" id="regExpandRing"></div>
+            <div className="reg-center-hub" id="regCenterHub">
+              <img src="/connectclub-logo.png" alt="" />
+            </div>
+          </div>
+
           <div className="reg-bg-clock-watermark" id="regBgClockWatermark" aria-hidden="true">00-00-0000</div>
 
           <div className="wrap">
@@ -525,12 +533,12 @@ export default function Home() {
       </section>
 
       {/* ============ REVIEWS ============ */}
-      <section className="reviews" id="reviews">
+      <section className="reviews ix-stack-sec ix-sticky-card" id="reviews">
         <div className="wrap">
           <div className="section-head reveal">
             <div>
               <div className="eyebrow">Wall of Love</div>
-              <h2>What People Say</h2>
+              <h2 className="color-white">What People Say</h2>
             </div>
             <p className="section-sub">Hear from attendees and participants who have joined our previous editions.</p>
           </div>
@@ -581,12 +589,12 @@ export default function Home() {
       </section>
 
       {/* ============ FAQ ============ */}
-      <section className="faq" id="faq">
+      <section className="faq ix-stack-sec ix-sticky-card" id="faq">
         <div className="wrap">
           <div className="section-head reveal">
             <div>
               <div className="eyebrow">Good to Know</div>
-              <h2>FAQ</h2>
+              <h2 className="color-white">FAQ</h2>
             </div>
           </div>
           <div className="faq-list reveal">

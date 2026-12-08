@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import './InspireVideo.css';
 
 const VIDEOS_COL_1 = [
@@ -19,19 +19,49 @@ function VideoCard({ src }) {
       <video
         src={src}
         className="vid-scroll-media"
-        autoPlay
         loop
         muted
         playsInline
-        preload="auto"
+        preload="metadata"
       />
     </div>
   );
 }
 
 export default function InspireVideo() {
+  const wrapRef = useRef(null);
+
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
+
+    const videos = Array.from(el.querySelectorAll('video'));
+    const io = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        const visible = Boolean(entry && entry.isIntersecting);
+        el.classList.toggle('is-offscreen', !visible);
+        videos.forEach((v) => {
+          if (visible) {
+            const p = v.play();
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+          } else {
+            v.pause();
+          }
+        });
+      },
+      { rootMargin: '250px 0px' }
+    );
+
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      videos.forEach((v) => v.pause());
+    };
+  }, []);
+
   return (
-    <div className="vid-scroll-wrapper">
+    <div className="vid-scroll-wrapper is-offscreen" ref={wrapRef}>
       {/* Vertical fade mask container */}
       <div className="vid-scroll-container">
         {/* Column 1 — scrolls up */}

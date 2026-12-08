@@ -93,35 +93,62 @@ export default function Home() {
           <div className="wrap hero-center-content" id="heroContentWrap">
             <div className="hero-content">
               <div className="hero-eyebrow-row">
-                <span className="powered-pill">
-                  <span className="pulse-dot" aria-hidden="true"></span>
-                  Connect Club &middot; <b>Season 02</b>
+                <span className="hero-presents">Connect Club Presents</span>
+              </div>
+              <div className="hero-title-lockup">
+                <h1>
+                  <div className="line hero-wordmark-line">
+                    <span className="hero-wordmark-span">
+                      <img src="/inspirex-wordmark.png" alt="InspireX" className="hero-wordmark-img" />
+                    </span>
+                  </div>
+                </h1>
+                <span className="hero-season-corner" aria-label="Season 2">
+                  Season <b>2</b>
                 </span>
               </div>
-              <h1>
-                <div className="line hero-wordmark-line">
-                  <span className="hero-wordmark-span">
-                    <img src="/inspirex-wordmark.png" alt="InspireX" className="hero-wordmark-img" />
-                  </span>
+              <p className="hero-subhead">The Builder &amp; Creator Summit</p>
+
+              {/* Revealed progressively as the user scrolls down and the 3D Earth rises */}
+              <div className="hero-scroll-details" id="heroScrollDetails">
+                <p className="hero-tagline">
+                  Join us for a full day of founders, creators, and honest conversations at Vardhaman College.
+                </p>
+                <div className="hero-highlight">
+                  <span className="hero-sq" aria-hidden="true"></span>
+                  
+                  <span>Open to all colleges, branches &amp; builders.</span>
                 </div>
-              </h1>
-              <p className="hero-tagline">
-                Vardhaman College&rsquo;s flagship speaker &amp; builder summit &mdash; one full day of founders, creators, and honest conversations.
-              </p>
-              <div className="info-pills">
-                <span className="info-pill">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
-                  14 March 2027
-                </span>
-                <span className="info-pill">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2C8 2 5 5.5 5 9.5 5 15 12 22 12 22s7-7 7-12.5C19 5.5 16 2 12 2z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
-                  Vardhaman College, Hyd
-                </span>
-                <span className="info-pill">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                  Free Student Pass
-                </span>
+
+                <div className="hero-meta-grid">
+                  <div className="hero-meta-pill">
+                    <span className="hero-meta-icon" aria-hidden="true">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <rect x="3" y="5" width="18" height="16" rx="2"/>
+                        <path d="M3 10h18M8 3v4M16 3v4"/>
+                      </svg>
+                    </span>
+                    <div className="hero-meta-copy">
+                      <span className="hero-meta-kicker">Date</span>
+                      <span className="hero-meta-val">14 March 2027</span>
+                    </div>
+                  </div>
+                  <div className="hero-meta-pill hero-meta-pill--accent">
+                    <span className="hero-meta-icon hero-meta-icon--cyan" aria-hidden="true">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M12 2C8 2 5 5.5 5 9.5 5 15 12 22 12 22s7-7 7-12.5C19 5.5 16 2 12 2z"/>
+                        <circle cx="12" cy="9.5" r="2.5"/>
+                      </svg>
+                    </span>
+                    <div className="hero-meta-copy">
+                      <span className="hero-meta-kicker">Venue</span>
+                      <span className="hero-meta-val">Vardhaman College, Hyd</span>
+                    </div>
+                  </div>
+                </div>
               </div>
+
+              {/* Scroll-triggered CTA in the middle of the hero, docking beneath navbar when scrolled past */}
               <div className="hero-scroll-cta-wrap" id="heroScrollCtaWrap">
                 <Link href="/register" className="nav-cta hero-scroll-cta" id="heroRegisterBtn">
                   Register Now
@@ -140,6 +167,28 @@ export default function Home() {
             
             <div className="ambient-plasma"></div>
             <div id="earth-canvas-container"></div>
+          </div>
+
+          <div className="hero-countdown-bar countdown" aria-label="Countdown to InspireX Season 2">
+            <div className="hero-cd-intro">
+              <span>The summit<br />begins in</span>
+            </div>
+            <div className="hero-cd-cell">
+              <div className="hero-cd-lbl"><span className="hero-sq hero-sq--sm" aria-hidden="true"></span>Days</div>
+              <div className="hero-cd-num num" id="cdDays">00</div>
+            </div>
+            <div className="hero-cd-cell">
+              <div className="hero-cd-lbl"><span className="hero-sq hero-sq--sm" aria-hidden="true"></span>Hours</div>
+              <div className="hero-cd-num num" id="cdHrs">00</div>
+            </div>
+            <div className="hero-cd-cell">
+              <div className="hero-cd-lbl"><span className="hero-sq hero-sq--sm" aria-hidden="true"></span>Mins</div>
+              <div className="hero-cd-num num" id="cdMins">00</div>
+            </div>
+            <div className="hero-cd-cell hero-cd-cell--active">
+              <div className="hero-cd-lbl"><span className="hero-sq hero-sq--sm hero-sq--cyan" aria-hidden="true"></span>Secs</div>
+              <div className="hero-cd-num num" id="cdSecs">00</div>
+            </div>
           </div>
 
           <div className="scroll-cue">
@@ -178,7 +227,7 @@ export default function Home() {
                   </svg>
                 </span>
               </Link>
-              <span className="about-cta-note">Free · Limited seats</span>
+              <span className="about-cta-note">100/- · Limited seats</span>
             </div>
           </div>
           <div className="reveal">
@@ -459,8 +508,8 @@ export default function Home() {
                       </div>
 
                       <div className="reg-ticket-meta-foot">
-                        <span className="reg-ticket-badge">FREE PASS</span>
-                        <span className="reg-ticket-domain">connectclub.in</span>
+                        <span className="reg-ticket-badge">LIMITED PASSES</span>
+                        <span className="reg-ticket-domain">connectclubvce.tech</span>
                       </div>
                     </div>
 
@@ -471,7 +520,7 @@ export default function Home() {
                         <h2>Ready to Join the <span>Movement?</span></h2>
                         <p>Takes under a minute. Get an instant confirmation with your entry pass — seats are limited.</p>
                         <Link href="/register" className="btn btn-primary reg-cta-action">
-                          Register Now — It's Free
+                          Register Now — It's 100/-
                           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
                         </Link>
                       </div>
@@ -604,7 +653,7 @@ export default function Home() {
             </div>
             <div className="faq-item">
               <button className="faq-q">Is there a registration fee?<span className="plus"></span></button>
-              <div className="faq-a"><p>Add your fee details here, or state clearly that entry is free for this edition.</p></div>
+              <div className="faq-a"><p>Add your fee details here, or state clearly that entry is 100/- for this edition.</p></div>
             </div>
             <div className="faq-item">
               <button className="faq-q">Will certificates be provided?<span className="plus"></span></button>

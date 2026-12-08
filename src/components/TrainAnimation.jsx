@@ -14,7 +14,7 @@ export default function TrainAnimation() {
             <span className="train-animation__banner-connector"></span>
             <span className="train-animation__banner-pole"></span>
             <span className="train-animation__banner-cloth">
-              REGISTER NOW FOR INSPIREX SEASON 2
+              REGISTER NOW !!!!
             </span>
           </div>
           <img src="/train.png" alt="" />

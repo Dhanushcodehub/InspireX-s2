@@ -6,7 +6,7 @@ const ideas = [
   {
     id: 'ai',
     index: '01',
-    title: 'AI & Automation',
+    title: 'AI & Innovation',
     desc: 'Master future toolchains',
     points: ['Future-ready workflows', 'Ship faster with intelligent tools'],
     accent: '#4d8dff',
@@ -17,7 +17,7 @@ const ideas = [
   {
     id: 'ux',
     index: '02',
-    title: 'UI/UX Innovation',
+    title: 'Industry Ready',
     desc: 'Design human-centric tech',
     points: ['Human-first product thinking', 'Turn insight into interaction'],
     accent: '#b66dff',
